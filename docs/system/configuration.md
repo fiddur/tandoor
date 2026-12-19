@@ -707,31 +707,24 @@ FORCE_THEME_FROM_SPACE=
 ```
 
 #### Public recipe site
-> default `0` - options `1-X` (space ID)
 
-Shows a read-only public recipe site to visitors who are not logged in: the start page (`/`) lists the categories
+A read-only public recipe site for visitors who are not logged in: the start page (`/`) lists the categories
 with a row of recipe cards each, plus category pages, a simple search and recipe pages under `/public/`.
 Logged in users get the normal app on `/` and can still open `/public/`. The site uses the space name (or the
 space app name) and the space theme, and links to the login page.
 
-Only recipes of this space that are tagged with the `PUBLIC_KEYWORD` keyword (or one of its child keywords) are
-shown, and never private recipes. The API stays login only.
+It is configured by a space admin under *Space settings → Public site*, changes apply without a restart:
 
-```
-PUBLIC_SPACE=
-PUBLIC_KEYWORD=Public
-```
+- **Show this space as the public site**: only one space on the server can be public.
+- **Public keyword**: only recipes tagged with this keyword (or one of its child keywords) are shown, and never
+  private recipes. Without a public keyword no recipes are shown. The API stays login only.
+- **Category keyword**: its child keywords are the categories, shown as rows on the public site and, for logged in
+  users, on the start page instead of the default mix of rows.
+- **Colour scheme**: *Follow system* (default) uses the visitor's light/dark setting, *Light* and *Dark* force one.
 
-#### Categories
-> default `Categories`
-
-The child keywords of the top level keyword with this name are the categories. They are shown as rows on the
-public site and, for logged in users, on the start page instead of the default mix of rows.
-Leave empty to disable.
-
-```
-CATEGORY_KEYWORD=Categories
-```
+Older versions used the env vars `PUBLIC_SPACE` (space id), `PUBLIC_KEYWORD` (default `Public`) and
+`CATEGORY_KEYWORD` (default `Categories`, a top level keyword). They are read once during the upgrade migration to
+fill in the space settings and can be removed afterwards.
 
 #### Source code link
 > default `https://github.com/TandoorRecipes/recipes`
