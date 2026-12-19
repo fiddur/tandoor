@@ -1,4 +1,4 @@
-{% load i18n %}{% load theming_tags %}{% theme_values request as theme_values %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+{% load i18n %}{% load public_tags %}{% load theming_tags %}{% theme_values request as theme_values %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE }}"{% if color_scheme %} data-theme="{{ color_scheme }}"{% endif %}>
 <head>
     <meta charset="utf-8">
@@ -10,6 +10,7 @@
     <link rel="apple-touch-icon" href="{{ theme_values.logo_color_180 }}" sizes="180x180">
     <meta name="theme-color" content="{{ theme_values.nav_bg_color }}">
     <meta name="color-scheme" content="light dark">
+    {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
     {% block head %}{% endblock %}
     <style>
         :root {
@@ -95,7 +96,7 @@
 {% if categories %}
     <nav class="categories">
         {% for c in categories %}
-            <a href="{% url 'public_category' c.id %}" class="{% if keyword.id == c.id %}active{% endif %}">{{ c.name }}</a>
+            <a href="{{ c|public_category_url }}" class="{% if keyword.id == c.id %}active{% endif %}">{{ c.name }}</a>
         {% endfor %}
     </nav>
 {% endif %}

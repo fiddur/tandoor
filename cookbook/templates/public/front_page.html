@@ -1,4 +1,4 @@
-{% extends 'public/base.html' %}{% load i18n %}
+{% extends 'public/base.html' %}{% load i18n %}{% load public_tags %}
 {% block content %}
     {% if space.message %}<p>{{ space.message }}</p>{% endif %}
     {% if rows %}
@@ -6,8 +6,8 @@
         {% for row in rows %}
             <section>
                 <div class="row-head">
-                    <h2><a href="{% url 'public_category' row.category.id %}?sort={{ sort }}" style="color: inherit">{{ row.category.name }}</a></h2>
-                    <a href="{% url 'public_category' row.category.id %}?sort={{ sort }}">{% trans 'See all' %} →</a>
+                    <h2><a href="{{ row.category|public_category_url }}?sort={{ sort }}" style="color: inherit">{{ row.category.name }}</a></h2>
+                    <a href="{{ row.category|public_category_url }}?sort={{ sort }}">{% trans 'See all' %} →</a>
                 </div>
                 <div class="row">
                     {% for recipe in row.recipes %}{% include 'public/_card.html' %}{% endfor %}

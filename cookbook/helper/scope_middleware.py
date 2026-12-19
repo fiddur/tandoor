@@ -106,6 +106,16 @@ class ScopeMiddleware:
                     with scope(space=public_space):
                         return self.get_response(request)
 
+            # app links to a public recipe (/recipe/<id>) show its public page instead of the login page
+            if app_recipe := re.match(rf'^{re.escape(prefix)}/recipe/(\d+)/?$', request.path):
+                from cookbook.views.public import get_public_space, public_recipes, recipe_url
+                public_space = get_public_space()
+                if public_space:
+                    with scope(space=public_space):
+                        recipe = public_recipes(public_space).filter(pk=int(app_recipe.group(1))).first()
+                        if recipe:
+                            return HttpResponseRedirect(recipe_url(recipe))
+
             # allow frontend to be served for public pages
             for nav in NO_AUTH_VIEWS:
                 if request.path.startswith(prefix + nav):

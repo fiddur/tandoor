@@ -132,11 +132,14 @@ urlpatterns = [
 
 ]
 
-# public read-only recipe site (only active when PUBLIC_SPACE is set)
+# public read-only recipe site (only active when a space has the public site enabled)
+# category and recipe urls are <id>-<slug>, the id-only form redirects to them
 urlpatterns += [
     path('public/', public.front_page, name='public_index'),
     path('public/recipes/', public.recipe_list, name='public_recipes'),
-    path('public/category/<int:keyword_id>/', public.recipe_list, name='public_category'),
+    path('public/category/<int:pk>-<slug:slug>/', public.recipe_list, name='public_category'),
+    path('public/category/<int:pk>/', public.recipe_list, name='public_category'),
+    path('public/recipe/<int:pk>-<slug:slug>/', public.recipe_detail, name='public_recipe'),
     path('public/recipe/<int:pk>/', public.recipe_detail, name='public_recipe'),
 ]
 

@@ -11,8 +11,10 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.db.models import Avg, F, Q
-from django.http import Http404
+from django.http import Http404, HttpResponsePermanentRedirect
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils.text import slugify
 from django_scopes import scope, scopes_disabled
 
 from cookbook.models import Keyword, Recipe, Space
@@ -25,6 +27,30 @@ SORT_ORDERS = {
     'rating': (F('rating').desc(nulls_last=True), F('created_at').desc()),
     'name': (F('name').asc(),),
 }
+
+
+def public_url(name, obj):
+    """ /public/<kind>/<id>-<slug>/, the id keeps links working when the name changes """
+    slug = slugify(obj.name)[:60].strip('-')
+    if slug:
+        return reverse(name, kwargs={'pk': obj.pk, 'slug': slug})
+    return reverse(name, kwargs={'pk': obj.pk})
+
+
+def recipe_url(recipe):
+    return public_url('public_recipe', recipe)
+
+
+def category_url(keyword):
+    return public_url('public_category', keyword)
+
+
+def canonical_redirect(request, url):
+    """ permanent redirect to the canonical url if the request used another one (old id-only url or outdated slug) """
+    if request.path == url:
+        return None
+    query = request.GET.urlencode()
+    return HttpResponsePermanentRedirect(url + ('?' + query if query else ''))
 
 
 def get_public_space():
@@ -41,10 +67,12 @@ def get_category_root(space):
 
 
 def get_categories(space):
+    """ the children of the category keyword that have at least one public recipe (also counting sub keywords) """
     root = get_category_root(space)
     if root is None:
         return []
-    return list(root.get_children().order_by('name'))
+    recipes = public_recipes(space)
+    return [c for c in root.get_children().order_by('name') if recipes_in_keyword(recipes, c).exists()]
 
 
 def get_public_keyword_ids(space):
@@ -125,21 +153,26 @@ def front_page(request):
         return render(request, 'public/front_page.html', ctx)
 
 
-def recipe_list(request, keyword_id=None):
+def recipe_list(request, pk=None, slug=None):
     space = require_public_space()
     with scope(space=space):
         ctx = base_context(request, space)
         recipes = public_recipes(space)
-        if keyword_id is not None:
-            # only categories (and their sub keywords) have public pages
+        if pk is not None:
+            # only categories (and their sub keywords) with public recipes have public pages
             category_ids = set()
             for c in ctx['categories']:
                 category_ids.update(c.get_descendants_and_self().values_list('id', flat=True))
-            keyword = Keyword.objects.filter(space=space, pk=keyword_id, pk__in=category_ids).first()
+            keyword = Keyword.objects.filter(space=space, pk=pk, pk__in=category_ids).first()
             if keyword is None:
                 raise Http404()
-            ctx['keyword'] = keyword
             recipes = recipes_in_keyword(recipes, keyword)
+            if not recipes.exists():
+                raise Http404()
+            if redirect := canonical_redirect(request, category_url(keyword)):
+                return redirect
+            ctx['keyword'] = keyword
+            ctx['canonical_url'] = request.build_absolute_uri(category_url(keyword))
         if ctx['query']:
             recipes = recipes.filter(Q(name__icontains=ctx['query']) | Q(keywords__name__icontains=ctx['query'])).distinct()
 
@@ -201,12 +234,14 @@ def servings_text(recipe):
     return '' if text.lower().strip('.:() ') in GENERIC_SERVINGS_TEXTS else text
 
 
-def recipe_detail(request, pk):
+def recipe_detail(request, pk, slug=None):
     space = require_public_space()
     with scope(space=space):
         recipe = public_recipes(space).filter(pk=pk).first()
         if recipe is None:
             raise Http404()
+        if redirect := canonical_redirect(request, recipe_url(recipe)):
+            return redirect
 
         ctx = base_context(request, space)
         category_ids = set()
@@ -241,5 +276,6 @@ def recipe_detail(request, pk):
             'ingredient_overview': overview if recipe.show_ingredient_overview else [],
             'keywords': [{'keyword': k, 'is_category': k.id in category_ids} for k in recipe.keywords.exclude(id__in=get_public_keyword_ids(space)).order_by('name')],
             'rating_count': recipe.cooklog_set.filter(rating__gt=0).count(),
+            'canonical_url': request.build_absolute_uri(recipe_url(recipe)),
         })
         return render(request, 'public/recipe_detail.html', ctx)
