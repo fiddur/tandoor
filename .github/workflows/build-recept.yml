@@ -1,0 +1,71 @@
+name: Build Recept image
+
+# Builds the fork's "recept" branch into ghcr.io/fiddur/tandoor:recept (plus a sha tag).
+# dharma polls that tag and redeploys when it changes (~/ha-dharma/recept/update.sh).
+# Kept in its own file so merges from upstream don't conflict with build-docker.yml.
+on:
+  push:
+    branches: [recept]
+  workflow_dispatch:
+
+concurrency:
+  group: build-recept
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'fiddur/tandoor'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The fork has no tags; fetch upstream's so version.py reports e.g. "2.7.10-3-gabc123".
+      - name: Fetch upstream tags
+        run: git fetch --no-recurse-submodules https://github.com/TandoorRecipes/recipes.git 'refs/tags/*:refs/tags/*'
+
+      # Build Vue 3 frontend (same as upstream's build-docker.yml; the Dockerfile does not do this)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: yarn
+          cache-dependency-path: vue3/yarn.lock
+      - name: Install frontend dependencies
+        working-directory: ./vue3
+        run: yarn install --frozen-lockfile
+      - name: Build frontend
+        working-directory: ./vue3
+        run: yarn build
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/fiddur/tandoor
+          flavor: latest=false
+          tags: |
+            type=ref,event=branch
+            type=sha
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          pull: true
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
