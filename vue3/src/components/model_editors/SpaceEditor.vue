@@ -55,7 +55,9 @@
                 </v-tabs-window-item>
                 <v-tabs-window-item value="public">
                     <v-form :disabled="loading">
-                        <v-checkbox v-model="editingObj.publicEnabled" :label="$t('PublicSiteEnabled')" :hint="$t('PublicSiteEnabledHelp')" persistent-hint></v-checkbox>
+                        <v-checkbox v-model="editingObj.publicEnabled" :label="$t('PublicSiteEnabled')" persistent-hint
+                                    :hint="$t('PublicSiteEnabledHelp') + (useUserPreferenceStore().userSettings.user.isSuperuser ? '' : ' ' + $t('SettingsOnlySuperuser'))"
+                                    :disabled="!useUserPreferenceStore().userSettings.user.isSuperuser"></v-checkbox>
 
                         <v-model-select model="Keyword" class="mt-4" v-model="editingObj.publicKeyword" :returnObject="false" clearable
                                         :label="$t('PublicKeyword')" :hint="$t('PublicKeywordHelp')" persistent-hint></v-model-select>

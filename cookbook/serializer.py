@@ -578,6 +578,10 @@ class SpaceSerializer(WritableNestedModelSerializer):
         if 'ai_credits_balance' in validated_data and not self.context['request'].user.is_superuser:
             del validated_data['ai_credits_balance']
 
+        # the public site takes over the start page of the whole server for anonymous visitors
+        if 'public_enabled' in validated_data and not self.context['request'].user.is_superuser:
+            del validated_data['public_enabled']
+
         return validated_data
 
     def validate_public_enabled(self, value):

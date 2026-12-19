@@ -164,10 +164,22 @@ def space_url(space):
 
 @pytest.fixture
 def space_admin(a1_s1, space_1):
-    """ space settings can only be changed by the space owner """
-    space_1.created_by = auth.get_user(a1_s1)
+    """ space settings can only be changed by the space owner, enabling the public site needs a superuser """
+    user = auth.get_user(a1_s1)
+    user.is_superuser = True
+    user.save()
+    space_1.created_by = user
     space_1.save()
     return a1_s1
+
+
+def test_space_admin_cannot_enable_public_site_without_superuser(a1_s1, space_1):
+    space_1.created_by = auth.get_user(a1_s1)
+    space_1.save()
+    r = a1_s1.patch(space_url(space_1), {'public_enabled': True}, content_type='application/json')
+    assert r.status_code == 200
+    space_1.refresh_from_db()
+    assert not space_1.public_enabled
 
 
 def test_admin_can_configure_public_site(space_admin, space_1):

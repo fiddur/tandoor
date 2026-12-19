@@ -715,7 +715,8 @@ space app name) and the space theme, and links to the login page.
 
 It is configured by a space admin under *Space settings → Public site*, changes apply without a restart:
 
-- **Show this space as the public site**: only one space on the server can be public.
+- **Show this space as the public site**: only a superuser can switch this on, since it takes over the start page
+  of the whole server for visitors. Only one space on the server can be public.
 - **Public keyword**: only recipes tagged with this keyword (or one of its child keywords) are shown, and never
   private recipes. Without a public keyword no recipes are shown. The API stays login only.
 - **Category keyword**: its child keywords are the categories, shown as rows on the public site and, for logged in
