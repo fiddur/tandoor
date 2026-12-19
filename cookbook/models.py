@@ -486,8 +486,10 @@ class UserPreference(models.Model, PermissionModelMixin):
     SUPERHERO = 'SUPERHERO'
     TANDOOR = 'TANDOOR'
     TANDOOR_DARK = 'TANDOOR_DARK'
+    SYSTEM = 'SYSTEM'
 
     THEMES = (
+        (SYSTEM, 'System'),
         (TANDOOR, 'Tandoor'),
         (BOOTSTRAP, 'Bootstrap'),
         (DARKLY, 'Darkly'),
@@ -521,7 +523,7 @@ class UserPreference(models.Model, PermissionModelMixin):
     user = AutoOneToOneField(User, on_delete=models.CASCADE, primary_key=True)
     image = models.ForeignKey("UserFile", on_delete=models.SET_NULL, null=True, blank=True, related_name='user_image')
 
-    theme = models.CharField(choices=THEMES, max_length=128, default=TANDOOR)
+    theme = models.CharField(choices=THEMES, max_length=128, default=SYSTEM)
     nav_bg_color = models.CharField(max_length=8, default='#ddbf86')
     nav_text_color = models.CharField(max_length=16, choices=NAV_TEXT_COLORS, default=DARK)
     nav_show_logo = models.BooleanField(default=True)

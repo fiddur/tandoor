@@ -27,7 +27,7 @@
                             <v-text-field v-model="space.name" :label="$t('SpaceName')"></v-text-field>
 
                             <v-select :label="$t('Theme')" v-model="useUserPreferenceStore().userSettings.theme"
-                                      :items="[{title: $t('Light'), value: 'TANDOOR'}, {title: $t('Dark'), value: 'TANDOOR_DARK'}, ]">
+                                      :items="[{title: $t('System'), value: 'SYSTEM'}, {title: $t('Light'), value: 'TANDOOR'}, {title: $t('Dark'), value: 'TANDOOR_DARK'}, ]">
                             </v-select>
 
                             <v-text-field v-model="useUserPreferenceStore().userSettings.defaultUnit" :label="$t('Default_Unit')" :hint="$t('DefaultUnitHelp')" persistent-hint></v-text-field>

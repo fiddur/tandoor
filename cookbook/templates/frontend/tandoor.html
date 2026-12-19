@@ -38,14 +38,17 @@
     {% endif %}
 
     <style>
-        {% if request.user.userpreference.theme == 'TANDOOR_DARK' %}
+        {% with ui_theme=request.user.userpreference.theme|default:'SYSTEM' %}
+        {% if ui_theme != 'TANDOOR' %}
             /* vueform/multiselect */
             /* when append to body is true the multiselects dropdown does not recognize the .v-theme--dark condition and renders a white background otherwise */
-
+            {% if ui_theme != 'TANDOOR_DARK' %}@media (prefers-color-scheme: dark) { {% endif %}
             .multiselect-dropdown, .multiselect-options, .multiselect-option {
                 background: #212121 !important;
             }
+            {% if ui_theme != 'TANDOOR_DARK' %}}{% endif %}
         {% endif %}
+        {% endwith %}
     </style>
 
 </head>

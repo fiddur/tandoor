@@ -261,12 +261,29 @@ export const useUserPreferenceStore = defineStore('user_preference_store', () =>
      * applies user settings regarding themes/styling
      */
     function updateTheme() {
-        if (userSettings.value.theme == 'TANDOOR_DARK' && !isPrintMode.value) {
-            theme.change('dark')
-        } else {
-            theme.change('light')
-        }
+        theme.change(resolveThemeName())
     }
+
+    /**
+     * light/dark theme name for the current settings: TANDOOR is always light, TANDOOR_DARK always dark,
+     * anything else (SYSTEM, the default, or not logged in) follows the OS/browser color scheme
+     */
+    function resolveThemeName(): 'light' | 'dark' {
+        if (isPrintMode.value) {
+            return 'light'
+        }
+        if (userSettings.value.theme == 'TANDOOR') {
+            return 'light'
+        }
+        if (userSettings.value.theme == 'TANDOOR_DARK') {
+            return 'dark'
+        }
+        return systemDarkQuery?.matches ? 'dark' : 'light'
+    }
+
+    // follow OS/browser dark mode changes live while the theme is set to SYSTEM
+    const systemDarkQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+    systemDarkQuery?.addEventListener('change', () => updateTheme())
 
     function init() {
         const promises = [] as Promise<any>[]

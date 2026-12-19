@@ -16,18 +16,18 @@
     .panel { background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 1rem 1.25rem; margin-top: 1.25rem; }
     .panel h2 { margin-bottom: .5rem; }
     table.ingredients { border-collapse: collapse; width: 100%; }
-    table.ingredients td { padding: .25rem .5rem .25rem 0; vertical-align: top; border-bottom: 1px solid #f0ece6; }
+    table.ingredients td { padding: .25rem .5rem .25rem 0; vertical-align: top; border-bottom: 1px solid var(--border); }
     table.ingredients td.amount { white-space: nowrap; text-align: right; width: 1%; padding-right: .75rem; }
     table.ingredients tr.header td { font-weight: 700; border-bottom: none; padding-top: .75rem; }
     .note { color: var(--muted); font-size: .9rem; }
-    .step { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 1.25rem; padding: 1rem 0; border-top: 1px solid #f0ece6; }
+    .step { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 1.25rem; padding: 1rem 0; border-top: 1px solid var(--border); }
     .step:first-of-type { border-top: none; }
     .step.no-ingredients { grid-template-columns: 1fr; }
     @media (max-width: 760px) { .step { grid-template-columns: 1fr; } }
     .step h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
     .step .instructions img { max-width: 100%; }
     .scaler b { display: flex; align-items: center; gap: .4rem; }
-    .scale-btn { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid #d8d2c8; background: var(--card); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0; }
+    .scale-btn { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid var(--control-border); background: var(--card); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0; }
     .scale-btn:hover:not(:disabled) { border-color: var(--text); }
     .scale-btn:disabled { opacity: .35; cursor: default; }
     .scale-value { min-width: 1.6rem; text-align: center; }
