@@ -124,3 +124,20 @@ def test_scalable_amounts():
     assert scalable_amount_html('0.3333333') == '<span class="scalable" data-amount="0.3333333">0.333</span>'
     vue = "<scalable-number v-bind:number='2.5' v-bind:factor='ingredient_factor'></scalable-number>"
     assert SCALABLE_NUMBER_RE.sub(lambda m: scalable_amount_html(m.group(1)), vue) == '<span class="scalable" data-amount="2.5">2.5</span>'
+
+
+def test_color_scheme_follows_system_by_default(a_u, u1_s1, categorized):
+    html = a_u.get(reverse('public_index')).content.decode()
+    assert 'prefers-color-scheme: dark' in html
+    assert ' data-theme=' not in html
+    # a new user's preference is SYSTEM, so no forced scheme either
+    assert ' data-theme=' not in u1_s1.get(reverse('public_index')).content.decode()
+
+
+@pytest.mark.parametrize('theme, forced', [('TANDOOR', 'light'), ('TANDOOR_DARK', 'dark')])
+def test_color_scheme_forced_by_user_preference(u1_s1, categorized, theme, forced):
+    with scopes_disabled():
+        up = auth.get_user(u1_s1).userpreference
+        up.theme = theme
+        up.save()
+    assert f'data-theme="{forced}"' in u1_s1.get(reverse('public_index')).content.decode()

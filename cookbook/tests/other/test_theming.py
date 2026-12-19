@@ -16,6 +16,8 @@ def test_theming_function(space_1, u1_s1):
     request.space = space_1
 
     # defaults apply without setting anything (user preference is automatically created with these defaults)
+    with scopes_disabled():
+        assert UserPreference.objects.get(user=request.user).theme == UserPreference.SYSTEM  # follows OS dark/light mode, renders the light css server side
     assert get_theming_values(request)['theme'] == static('themes/tandoor.min.css')
     assert get_theming_values(request)['nav_bg_color'] == '#ddbf86'
     assert get_theming_values(request)['nav_text_class'] == 'navbar-light'

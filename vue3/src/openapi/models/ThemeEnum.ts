@@ -14,6 +14,7 @@
 
 
 /**
+ * * `SYSTEM` - System
  * * `TANDOOR` - Tandoor
  * * `BOOTSTRAP` - Bootstrap
  * * `DARKLY` - Darkly
@@ -23,6 +24,7 @@
  * @export
  */
 export const ThemeEnum = {
+    System: 'SYSTEM',
     Tandoor: 'TANDOOR',
     Bootstrap: 'BOOTSTRAP',
     Darkly: 'DARKLY',
