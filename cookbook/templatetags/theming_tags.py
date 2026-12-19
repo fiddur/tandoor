@@ -3,6 +3,7 @@ from django.templatetags.static import static
 from django_scopes import scopes_disabled
 
 from cookbook.models import UserPreference, Space
+from django.conf import settings
 from recipes.settings import UNAUTHENTICATED_THEME_FROM_SPACE, FORCE_THEME_FROM_SPACE
 
 register = template.Library()
@@ -17,9 +18,10 @@ def get_theming_values(request):
     space = None
     if getattr(request, 'space', None):
         space = request.space
-    if not request.user.is_authenticated and UNAUTHENTICATED_THEME_FROM_SPACE > 0 and FORCE_THEME_FROM_SPACE == 0:
+    unauthenticated_theme_space = UNAUTHENTICATED_THEME_FROM_SPACE or settings.PUBLIC_SPACE
+    if not request.user.is_authenticated and unauthenticated_theme_space > 0 and FORCE_THEME_FROM_SPACE == 0:
         with scopes_disabled():
-            space = Space.objects.filter(id=UNAUTHENTICATED_THEME_FROM_SPACE).first()
+            space = Space.objects.filter(id=unauthenticated_theme_space).first()
     if FORCE_THEME_FROM_SPACE:
         with scopes_disabled():
             space = Space.objects.filter(id=FORCE_THEME_FROM_SPACE).first()
@@ -73,6 +75,5 @@ def get_theming_values(request):
             tv['nav_bg_color'] = space.nav_bg_color
         if space.nav_text_color and space.nav_text_color in nav_text_type_mapping:
             tv['nav_text_class'] = nav_text_type_mapping[space.nav_text_color]
-        if space.app_name:
-            tv['app_name'] = space.app_name
+        tv['app_name'] = space.app_name or space.name
     return tv

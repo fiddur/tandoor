@@ -706,6 +706,42 @@ Similar to the Default theme but forces the theme upon all users (authenticated/
 FORCE_THEME_FROM_SPACE=
 ```
 
+#### Public recipe site
+> default `0` - options `1-X` (space ID)
+
+Shows a read-only public recipe site to visitors who are not logged in: the start page (`/`) lists the categories
+with a row of recipe cards each, plus category pages, a simple search and recipe pages under `/public/`.
+Logged in users get the normal app on `/` and can still open `/public/`. The site uses the space name (or the
+space app name) and the space theme, and links to the login page.
+
+Only recipes of this space that are tagged with the `PUBLIC_KEYWORD` keyword (or one of its child keywords) are
+shown, and never private recipes. The API stays login only.
+
+```
+PUBLIC_SPACE=
+PUBLIC_KEYWORD=Public
+```
+
+#### Categories
+> default `Categories`
+
+The child keywords of the top level keyword with this name are the categories. They are shown as rows on the
+public site and, for logged in users, on the start page instead of the default mix of rows.
+Leave empty to disable.
+
+```
+CATEGORY_KEYWORD=Categories
+```
+
+#### Source code link
+> default `https://github.com/TandoorRecipes/recipes`
+
+Link to the source code of the running version, shown in the footer of the public site (AGPL).
+
+```
+SOURCE_CODE_URL=
+```
+
 ### Rate Limiting / Performance
 
 #### Shopping auto sync

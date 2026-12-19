@@ -53,8 +53,10 @@ import {useRouter} from "vue-router";
 //TODO mode ideas "last year/month/cooked long ago"
 const props = defineProps(
     {
-        mode: {type: String as PropType<'recent' | 'new' | 'keyword' | 'rating' | 'random' | 'created_by'>, required: true},
+        mode: {type: String as PropType<'recent' | 'new' | 'keyword' | 'rating' | 'random' | 'created_by' | 'category'>, required: true},
         skeletons: {type: Number, default: 0},
+        /** fixed keyword for mode 'category' */
+        category: {type: Object as PropType<Keyword>, required: false},
     }
 )
 
@@ -82,6 +84,8 @@ const title = computed(() => {
             return t('New')
         case 'rating':
             return t('Rating')
+        case 'category':
+            return props.category?.name ?? ''
         case 'keyword':
             if (Object.keys(keyword.value).length > 0) {
                 return keyword.value.label
@@ -110,6 +114,8 @@ const icon = computed(() => {
             return 'fa-solid fa-star'
         case 'keyword':
             return 'fa-solid fa-tags'
+        case 'category':
+            return 'fa-solid fa-utensils'
         case 'created_by':
             return 'fa-solid fa-user'
     }
@@ -149,6 +155,11 @@ function loadRecipes() {
         case 'rating':
             requestParameters.rating = 4
             queryParams.value = {ratingGte: 4}
+            break;
+        case 'category':
+            requestParameters.keywords = [props.category!.id!]
+            requestParameters.sortOrder = '-created_at'
+            queryParams.value = {keywords: props.category!.id!, sortOrder: '-created_at'}
             break;
         case 'keyword':
             api.apiKeywordList({random: "true", limit: "1"}).then((r) => {

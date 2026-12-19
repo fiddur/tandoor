@@ -7,7 +7,7 @@ from rest_framework import routers
 
 from cookbook.version_info import TANDOOR_VERSION
 from recipes.settings import PLUGINS
-from .views import api, telegram, views, import_export
+from .views import api, telegram, views, import_export, public
 
 
 # extend DRF default router class to allow including additional routers
@@ -130,6 +130,14 @@ urlpatterns = [
     path('service-worker.js', views.service_worker, name='service_worker'),
     path('manifest.json', views.web_manifest, name='web_manifest'),
 
+]
+
+# public read-only recipe site (only active when PUBLIC_SPACE is set)
+urlpatterns += [
+    path('public/', public.front_page, name='public_index'),
+    path('public/recipes/', public.recipe_list, name='public_recipes'),
+    path('public/category/<int:keyword_id>/', public.recipe_list, name='public_category'),
+    path('public/recipe/<int:pk>/', public.recipe_detail, name='public_recipe'),
 ]
 
 # catchall view for new frontend

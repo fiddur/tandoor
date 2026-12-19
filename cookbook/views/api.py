@@ -3330,10 +3330,15 @@ class ServerSettingsViewSet(viewsets.GenericViewSet):
         s['socialaccount_only'] = settings.SOCIALACCOUNT_ONLY
 
         # include the settings handled by the space
+        s['public_space'] = settings.PUBLIC_SPACE
+        s['category_keyword'] = settings.CATEGORY_KEYWORD
+        s['app_name'] = 'Tandoor'
+
         space = None
-        if not request.user.is_authenticated and settings.UNAUTHENTICATED_THEME_FROM_SPACE > 0:
+        unauthenticated_theme_space = settings.UNAUTHENTICATED_THEME_FROM_SPACE or settings.PUBLIC_SPACE
+        if not request.user.is_authenticated and unauthenticated_theme_space > 0:
             with scopes_disabled():
-                space = Space.objects.filter(id=settings.UNAUTHENTICATED_THEME_FROM_SPACE).first()
+                space = Space.objects.filter(id=unauthenticated_theme_space).first()
         if request.user.is_authenticated and settings.FORCE_THEME_FROM_SPACE:
             with scopes_disabled():
                 space = Space.objects.filter(id=settings.FORCE_THEME_FROM_SPACE).first()
@@ -3349,6 +3354,7 @@ class ServerSettingsViewSet(viewsets.GenericViewSet):
             s['custom_theme'] = space.custom_space_theme.file if space.custom_space_theme else None
             s['nav_logo'] = space.nav_logo.file if space.nav_logo else None
             s['nav_bg_color'] = space.nav_bg_color
+            s['app_name'] = space.app_name or space.name
         return Response(ServerSettingsSerializer(s, many=False).data)
 
 

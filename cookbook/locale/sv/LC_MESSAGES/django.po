@@ -3381,3 +3381,96 @@ msgstr "Se dina inköpslistor"
 
 #~ msgid "Exporting is not implemented for this provider"
 #~ msgstr "Export är inte implementerat för denna leverantör"
+
+#: cookbook/templates/public/
+msgid "Search recipes"
+msgstr "Sök recept"
+
+#: cookbook/templates/public/
+msgid "Open app"
+msgstr "Öppna appen"
+
+#: cookbook/templates/public/
+msgid "Log in"
+msgstr "Logga in"
+
+#: cookbook/templates/public/
+msgid "Built on <a href=\"https://tandoor.dev\">Tandoor Recipes</a>"
+msgstr "Byggd på <a href=\"https://tandoor.dev\">Tandoor Recipes</a>"
+
+#: cookbook/templates/public/
+msgid "Source code"
+msgstr "Källkod"
+
+#: cookbook/templates/public/
+msgid "Sort"
+msgstr "Sortera"
+
+#: cookbook/templates/public/
+msgid "Newest"
+msgstr "Nyast"
+
+#: cookbook/templates/public/
+msgid "Top rated"
+msgstr "Bäst betyg"
+
+#: cookbook/templates/public/
+msgid "A–Z"
+msgstr "A–Ö"
+
+#: cookbook/templates/public/
+msgid "See all"
+msgstr "Visa alla"
+
+#: cookbook/templates/public/
+msgid "Latest recipes"
+msgstr "Senaste recepten"
+
+#: cookbook/templates/public/
+msgid "All recipes"
+msgstr "Alla recept"
+
+#: cookbook/templates/public/
+msgid "No recipes yet."
+msgstr "Inga recept än."
+
+#: cookbook/templates/public/
+msgid "Search: %(query)s"
+msgstr "Sökning: %(query)s"
+
+#: cookbook/templates/public/
+msgid "Previous"
+msgstr "Föregående"
+
+#: cookbook/templates/public/
+msgid "Next"
+msgstr "Nästa"
+
+#: cookbook/templates/public/
+msgid "Working time"
+msgstr "Arbetstid"
+
+#: cookbook/templates/public/
+msgid "Rating"
+msgstr "Betyg"
+
+#: cookbook/templates/public/
+msgid "Original recipe"
+msgstr "Originalrecept"
+
+#: cookbook/templates/public/
+msgid "Open in app"
+msgstr "Öppna i appen"
+
+#: cookbook/templates/public/
+msgid "Ingredients"
+msgstr "Ingredienser"
+
+#: cookbook/templates/public/
+msgid "Instructions"
+msgstr "Instruktioner"
+
+#: cookbook/templates/public/
+msgid "Step %(n)s"
+msgstr "Steg %(n)s"
+

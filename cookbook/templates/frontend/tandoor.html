@@ -11,8 +11,8 @@
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
     <base href="{{ request.META.SCRIPT_NAME|default:'' }}/">
-    <title>Tandoor</title>
-    <meta name="description" content="{% trans 'Tandoor Recipe Manager' %}">
+    <title>{{ theme_values.app_name }}</title>
+    <meta name="description" content="{{ theme_values.app_name }}">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, minimal-ui, shrink-to-fit=no">
     <meta name="robots" content="noindex,nofollow"/>

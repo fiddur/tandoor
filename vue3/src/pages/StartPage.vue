@@ -33,7 +33,16 @@
                 </v-card>
             </v-card-text>
         </v-card>
-        <template v-if="totalRecipes > 0">
+        <template v-if="totalRecipes > 0 && categories.length > 0">
+            <horizontal-recipe-scroller :skeletons="4" mode="category" :category="c" v-for="c in categories" :key="c.id"></horizontal-recipe-scroller>
+
+            <v-row>
+                <v-col class="text-center">
+                    <v-btn size="x-large" rounded="xl" prepend-icon="$search" variant="tonal" :to="{name: 'SearchPage', params: {query: ''}}">{{ $t('View_Recipes') }}</v-btn>
+                </v-col>
+            </v-row>
+        </template>
+        <template v-if="totalRecipes > 0 && categoriesLoaded && categories.length == 0">
             <horizontal-recipe-scroller :skeletons="4" mode="recent" v-if="totalRecipes > 10"></horizontal-recipe-scroller>
             <horizontal-recipe-scroller :skeletons="4" mode="new" v-if="totalRecipes > 10"></horizontal-recipe-scroller>
             <horizontal-recipe-scroller :skeletons="4" mode="keyword" v-if="totalRecipes > 10"></horizontal-recipe-scroller>
@@ -57,7 +66,7 @@
 
 <script setup lang="ts">
 import {onMounted, ref} from "vue"
-import {ApiApi} from "@/openapi"
+import {ApiApi, Keyword} from "@/openapi"
 import HorizontalRecipeScroller from "@/components/display/HorizontalRecipeWindow.vue"
 import HorizontalMealPlanWindow from "@/components/display/HorizontalMealPlanWindow.vue"
 import SearchPage from "@/pages/SearchPage.vue";
@@ -65,14 +74,34 @@ import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {useRouter} from "vue-router";
 
 const totalRecipes = ref(-1)
+/** children of the category keyword (server setting CATEGORY_KEYWORD), shown as one row each instead of the mixed default rows */
+const categories = ref([] as Keyword[])
+const categoriesLoaded = ref(false)
 
 onMounted(() => {
     const api = new ApiApi()
+
+    loadCategories(api).finally(() => {
+        categoriesLoaded.value = true
+    })
 
     api.apiRecipeList({pageSize: 1}).then((r) => {
         totalRecipes.value = r.count
     })
 })
+
+async function loadCategories(api: ApiApi) {
+    const categoryKeyword = (useUserPreferenceStore().serverSettings.categoryKeyword ?? 'Categories').toLowerCase()
+    if (categoryKeyword == '') {
+        return
+    }
+    const matches = await api.apiKeywordList({query: categoryKeyword, pageSize: 100})
+    const root = matches.results.find(k => k.name.toLowerCase() == categoryKeyword && !k.parent)
+    if (root) {
+        const children = await api.apiKeywordList({root: root.id!, pageSize: 100})
+        categories.value = children.results.sort((a, b) => a.name.localeCompare(b.name))
+    }
+}
 </script>
 
 <style scoped></style>

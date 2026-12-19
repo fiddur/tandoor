@@ -1,0 +1,84 @@
+{% extends 'public/base.html' %}{% load i18n %}
+{% block title %}{{ recipe.name }} · {{ site_name }}{% endblock %}
+{% block description %}{{ recipe.description|default:recipe.name }}{% endblock %}
+{% block head %}
+    <meta property="og:title" content="{{ recipe.name }}">
+    {% if recipe.description %}<meta property="og:description" content="{{ recipe.description }}">{% endif %}
+    {% if recipe.image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ recipe.image.url }}">{% endif %}
+{% endblock %}
+{% block style %}
+    .recipe-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    @media (max-width: 760px) { .recipe-head { grid-template-columns: 1fr; } }
+    .recipe-head img { width: 100%; border-radius: var(--radius); object-fit: cover; max-height: 420px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: .75rem 0; }
+    .facts div { font-size: .9rem; color: var(--muted); }
+    .facts b { display: block; color: var(--text); font-size: 1.05rem; }
+    .panel { background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 1rem 1.25rem; margin-top: 1.25rem; }
+    .panel h2 { margin-bottom: .5rem; }
+    table.ingredients { border-collapse: collapse; width: 100%; }
+    table.ingredients td { padding: .25rem .5rem .25rem 0; vertical-align: top; border-bottom: 1px solid #f0ece6; }
+    table.ingredients td.amount { white-space: nowrap; text-align: right; width: 1%; padding-right: .75rem; }
+    table.ingredients tr.header td { font-weight: 700; border-bottom: none; padding-top: .75rem; }
+    .note { color: var(--muted); font-size: .9rem; }
+    .step { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr; gap: 1.25rem; padding: 1rem 0; border-top: 1px solid #f0ece6; }
+    .step:first-of-type { border-top: none; }
+    .step.no-ingredients { grid-template-columns: 1fr; }
+    @media (max-width: 760px) { .step { grid-template-columns: 1fr; } }
+    .step h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
+    .step .instructions img { max-width: 100%; }
+    .source { margin-top: 1rem; font-size: .9rem; color: var(--muted); }
+{% endblock %}
+{% block content %}
+    <div class="recipe-head">
+        <div>
+            <h1>{{ recipe.name }}</h1>
+            {% if recipe.description %}<p>{{ recipe.description }}</p>{% endif %}
+            <div class="facts">
+                {% if recipe.servings %}<div>{% trans 'Servings' %}<b>{{ recipe.servings }} {{ recipe.servings_text }}</b></div>{% endif %}
+                {% if recipe.working_time %}<div>{% trans 'Working time' %}<b>{{ recipe.working_time }} min</b></div>{% endif %}
+                {% if recipe.waiting_time %}<div>{% trans 'Waiting time' %}<b>{{ recipe.waiting_time }} min</b></div>{% endif %}
+                {% if recipe.rating %}<div>{% trans 'Rating' %}<b><span class="stars">★</span> {{ recipe.rating|floatformat:1 }} <span class="note">({{ rating_count }})</span></b></div>{% endif %}
+            </div>
+            {% if keywords %}
+                <div class="chips">
+                    {% for k in keywords %}
+                        {% if k.is_category %}<a class="chip" href="{% url 'public_category' k.keyword.id %}">{{ k.keyword.name }}</a>{% else %}<span class="chip">{{ k.keyword.name }}</span>{% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if recipe.source_url %}
+                <p class="source">{% trans 'Original recipe' %}: <a href="{{ recipe.source_url }}" rel="nofollow noopener" target="_blank">{{ recipe.source_url|truncatechars:70 }}</a></p>
+            {% endif %}
+            {% if request.user.is_authenticated %}
+                <p><a href="{% url 'index' %}recipe/{{ recipe.id }}">{% trans 'Open in app' %} →</a></p>
+            {% endif %}
+        </div>
+        {% if recipe.image %}<img src="{{ recipe.image.url }}" alt="{{ recipe.name }}">{% endif %}
+    </div>
+
+    {% if ingredient_overview %}
+        <section class="panel">
+            <h2>{% trans 'Ingredients' %}</h2>
+            {% include 'public/_ingredients.html' with ingredients=ingredient_overview %}
+        </section>
+    {% endif %}
+
+    {% if steps %}
+        <section class="panel">
+            <h2>{% trans 'Instructions' %}</h2>
+            {% for s in steps %}
+                <div class="step{% if not s.ingredients or not s.step.show_ingredients_table %} no-ingredients{% endif %}">
+                    {% if s.ingredients and s.step.show_ingredients_table %}
+                        <div>{% include 'public/_ingredients.html' with ingredients=s.ingredients %}</div>
+                    {% endif %}
+                    <div>
+                        {% if s.step.name and s.step.show_as_header %}<h3>{{ s.step.name }}</h3>{% elif steps|length > 1 %}<h3>{% blocktrans with n=forloop.counter %}Step {{ n }}{% endblocktrans %}</h3>{% endif %}
+                        {% if s.step.time %}<p class="note">⏱ {{ s.step.time }} min</p>{% endif %}
+                        <div class="instructions">{{ s.instructions|safe }}</div>
+                        {% if s.sub_recipe %}<p>→ <a href="{% url 'public_recipe' s.sub_recipe.id %}">{{ s.sub_recipe.name }}</a></p>{% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

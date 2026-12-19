@@ -1,0 +1,26 @@
+{% extends 'public/base.html' %}{% load i18n %}
+{% block content %}
+    {% if space.message %}<p>{{ space.message }}</p>{% endif %}
+    {% if rows %}
+        <div style="text-align: right">{% include 'public/_sort.html' %}</div>
+        {% for row in rows %}
+            <section>
+                <div class="row-head">
+                    <h2><a href="{% url 'public_category' row.category.id %}?sort={{ sort }}" style="color: inherit">{{ row.category.name }}</a></h2>
+                    <a href="{% url 'public_category' row.category.id %}?sort={{ sort }}">{% trans 'See all' %} →</a>
+                </div>
+                <div class="row">
+                    {% for recipe in row.recipes %}{% include 'public/_card.html' %}{% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    {% elif latest %}
+        <div class="row-head"><h2>{% trans 'Latest recipes' %}</h2>{% include 'public/_sort.html' %}</div>
+        <div class="grid">
+            {% for recipe in latest %}{% include 'public/_card.html' %}{% endfor %}
+        </div>
+        <p style="text-align: center; margin-top: 1.5rem"><a href="{% url 'public_recipes' %}">{% trans 'All recipes' %} →</a></p>
+    {% else %}
+        <p class="empty">{% trans 'No recipes yet.' %}</p>
+    {% endif %}
+{% endblock %}
