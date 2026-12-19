@@ -49,12 +49,16 @@
                         </v-col>
                         <v-col class="pt-1 pb-1">
 
-                            <div class="cursor-pointer">
-                                <i class="fas fa-sort-numeric-up fa-fw mr-1"></i> {{ servings }} <br/>
-                                <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
-                                <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
-                                </recipe-scaling-dialog>
+                            <div class="d-flex align-center justify-center">
+                                <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-minus" :disabled="servings <= 1" @click="changeServings(-1)" :aria-label="$t('Servings') + ' -1'"></v-btn>
+                                <span class="cursor-pointer px-1">
+                                    <i class="fas fa-sort-numeric-up fa-fw mr-1"></i>{{ servings }}
+                                    <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
+                                    </recipe-scaling-dialog>
+                                </span>
+                                <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-plus" @click="changeServings(1)" :aria-label="$t('Servings') + ' +1'"></v-btn>
                             </div>
+                            <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
                         </v-col>
                     </v-row>
                 </v-container>
@@ -103,12 +107,16 @@
                                 <div class="text-grey">{{ $t('WaitingTime') }}</div>
                             </v-col>
                             <v-col>
-                                <div class="cursor-pointer">
-                                    <i class="fas fa-sort-numeric-up fa-fw mr-1"></i> {{ servings }} <br/>
-                                    <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
-                                    <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
-                                    </recipe-scaling-dialog>
+                                <div class="d-flex align-center justify-center">
+                                    <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-minus" :disabled="servings <= 1" @click="changeServings(-1)" :aria-label="$t('Servings') + ' -1'"></v-btn>
+                                    <span class="cursor-pointer px-1">
+                                        <i class="fas fa-sort-numeric-up fa-fw mr-1"></i>{{ servings }}
+                                        <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
+                                        </recipe-scaling-dialog>
+                                    </span>
+                                    <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-plus" @click="changeServings(1)" :aria-label="$t('Servings') + ' +1'"></v-btn>
                                 </div>
+                                <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
                             </v-col>
                         </v-row>
 
@@ -231,6 +239,14 @@ const servings = ref(props.servings ?? recipe.value.servings ?? 1)
 const showFullRecipeName = ref(false)
 
 const selectedAiProvider = ref<undefined | AiProvider>(useUserPreferenceStore().activeSpace.aiDefaultProvider)
+
+/**
+ * step servings up or down by one whole serving, never below one
+ */
+function changeServings(direction: number) {
+    const next = direction > 0 ? Math.floor(servings.value) + 1 : Math.ceil(servings.value) - 1
+    servings.value = Math.max(1, next)
+}
 
 /**
  * factor for multiplying ingredient amounts based on recipe base servings and user selected servings

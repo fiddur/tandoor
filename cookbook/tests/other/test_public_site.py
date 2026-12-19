@@ -99,3 +99,28 @@ def test_only_category_keywords_have_pages(a_u, categorized):
     with scopes_disabled():
         other = Keyword.objects.get(name='Not public')
     assert a_u.get(reverse('public_category', args=[other.id])).status_code == 404
+
+
+def test_recipe_detail_servings_scaler(a_u, categorized):
+    html = a_u.get(reverse('public_recipe', args=[categorized['public'].id])).content.decode()
+    # the fixture recipe has 4 servings and ingredients with amount 1
+    assert 'class="scaler" data-base="4" data-mode="servings"' in html
+    assert '<span class="scalable" data-amount="1">1</span>' in html
+
+
+def test_recipe_detail_factor_scaler_without_servings(a_u, categorized):
+    recipe = categorized['public']
+    with scopes_disabled():
+        recipe.servings = 0
+        recipe.save()
+    html = a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
+    assert 'data-base="1" data-mode="factor"' in html
+    assert '×1' in html
+
+
+def test_scalable_amounts():
+    from cookbook.views.public import SCALABLE_NUMBER_RE, scalable_amount_html
+    assert scalable_amount_html('10.000') == '<span class="scalable" data-amount="10">10</span>'
+    assert scalable_amount_html('0.3333333') == '<span class="scalable" data-amount="0.3333333">0.333</span>'
+    vue = "<scalable-number v-bind:number='2.5' v-bind:factor='ingredient_factor'></scalable-number>"
+    assert SCALABLE_NUMBER_RE.sub(lambda m: scalable_amount_html(m.group(1)), vue) == '<span class="scalable" data-amount="2.5">2.5</span>'
