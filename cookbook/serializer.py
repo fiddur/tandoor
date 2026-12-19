@@ -2307,6 +2307,9 @@ class ServerSettingsSerializer(serializers.Serializer):
     force_theme_from_space = serializers.IntegerField()
     enable_signup = serializers.BooleanField()
     socialaccount_only = serializers.BooleanField()
+    public_space = serializers.IntegerField(default=0)
+    category_keyword = serializers.CharField(default='')
+    app_name = serializers.CharField(default='')
 
     logo_color_32 = serializers.ImageField(default=None)
     logo_color_128 = serializers.CharField(default=None)

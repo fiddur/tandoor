@@ -1,0 +1,23 @@
+{% extends 'public/base.html' %}{% load i18n %}
+{% block title %}{% if keyword %}{{ keyword.name }} · {% elif query %}{{ query }} · {% endif %}{{ site_name }}{% endblock %}
+{% block content %}
+    <div class="row-head">
+        <h1>{% if keyword %}{{ keyword.name }}{% elif query %}{% blocktrans %}Search: {{ query }}{% endblocktrans %}{% else %}{% trans 'All recipes' %}{% endif %}</h1>
+        {% include 'public/_sort.html' %}
+    </div>
+    {% if keyword.description %}<p>{{ keyword.description }}</p>{% endif %}
+    {% if page.object_list %}
+        <div class="grid">
+            {% for recipe in page.object_list %}{% include 'public/_card.html' %}{% endfor %}
+        </div>
+        {% if page.has_other_pages %}
+            <div class="pager">
+                {% if page.has_previous %}<a href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}sort={{ sort }}&amp;page={{ page.previous_page_number }}">← {% trans 'Previous' %}</a>{% endif %}
+                <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}sort={{ sort }}&amp;page={{ page.next_page_number }}">{% trans 'Next' %} →</a>{% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <p class="empty">{% trans 'No recipes found.' %}</p>
+    {% endif %}
+{% endblock %}

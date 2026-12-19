@@ -1,0 +1,5 @@
+{% load i18n %}<span class="sort">{% trans 'Sort' %}:
+    <a href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}sort=new" class="{% if sort == 'new' %}active{% endif %}">{% trans 'Newest' %}</a>
+    <a href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}sort=rating" class="{% if sort == 'rating' %}active{% endif %}">{% trans 'Top rated' %}</a>
+    <a href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}sort=name" class="{% if sort == 'name' %}active{% endif %}">{% trans 'A–Z' %}</a>
+</span>

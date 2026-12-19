@@ -1,7 +1,10 @@
 <template>
     <v-app>
         <v-app-bar color="tandoor" flat density="comfortable" v-if="!useUserPreferenceStore().isAuthenticated && !useUserPreferenceStore().isPrintMode">
-            <a href="https://tandoor.dev">
+            <a href="./" v-if="useUserPreferenceStore().serverSettings.publicSpace" class="text-h6 ms-4 text-decoration-none" style="color: inherit">
+                {{ useUserPreferenceStore().serverSettings.appName }}
+            </a>
+            <a href="https://tandoor.dev" v-else>
                 <v-img src="../../assets/brand_logo.svg" width="140px" class="ms-2"></v-img>
             </a>
         </v-app-bar>
@@ -9,9 +12,9 @@
                    flat density="comfortable" v-if="useUserPreferenceStore().isAuthenticated && !useUserPreferenceStore().isPrintMode"
                    :absolute="!useUserPreferenceStore().userSettings.navSticky"
                    :scroll-behavior="useUserPreferenceStore().userSettings.navSticky ? 'elevate' : ''">
-            <router-link :to="{ name: 'StartPage', params: {} }">
-                <v-img src="../../assets/brand_logo.svg" width="140px" class="ms-2"
-                       v-if="useUserPreferenceStore().userSettings.navShowLogo && !useUserPreferenceStore().activeSpace.navLogo"></v-img>
+            <router-link :to="{ name: 'StartPage', params: {} }" class="text-decoration-none" style="color: inherit">
+                <span class="text-h6 ms-4" style="color: inherit"
+                      v-if="useUserPreferenceStore().userSettings.navShowLogo && !useUserPreferenceStore().activeSpace.navLogo">{{ useUserPreferenceStore().activeSpace.name }}</span>
                 <v-img :src="useUserPreferenceStore().activeSpace.navLogo.preview" width="140px" class="ms-2"
                        v-if="useUserPreferenceStore().userSettings.navShowLogo && useUserPreferenceStore().activeSpace.navLogo != undefined"></v-img>
             </router-link>
@@ -81,7 +84,7 @@
                 <v-list nav>
                     <v-list-item prepend-icon="fas fa-sliders" :title="$t('Settings')" :to="{ name: 'SettingsPage', params: {} }"></v-list-item>
                     <v-list-item prepend-icon="fa-solid fa-heart" link>
-                        Tandoor {{ useUserPreferenceStore().serverSettings.version }}
+                        Built on Tandoor {{ useUserPreferenceStore().serverSettings.version }}
                         <help-dialog></help-dialog>
                     </v-list-item>
                 </v-list>
@@ -194,10 +197,20 @@ router.afterEach((to, from) => {
         if (to.meta.title) {
             title.value = t(to.meta.title)
         } else {
-            title.value = 'Tandoor'
+            title.value = siteName()
         }
     })
 })
+
+/**
+ * name of the site: the active space for logged in users, the public/theme space otherwise
+ */
+function siteName() {
+    if (useUserPreferenceStore().isAuthenticated && useUserPreferenceStore().activeSpace.name) {
+        return useUserPreferenceStore().activeSpace.name
+    }
+    return useUserPreferenceStore().serverSettings.appName || 'Tandoor'
+}
 
 function logout() {
     let authenticationCurrentSessionApi = new AuthenticationCurrentSessionApi()

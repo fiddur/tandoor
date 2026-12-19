@@ -1,0 +1,14 @@
+{% load i18n %}<a class="card" href="{% url 'public_recipe' recipe.id %}">
+    {% if recipe.image %}
+        <div class="img" style="background-image: url('{{ recipe.image.url }}')"></div>
+    {% else %}
+        <div class="img" aria-hidden="true">🍽</div>
+    {% endif %}
+    <div class="body">
+        <div class="title">{{ recipe.name }}</div>
+        <div class="meta">
+            {% if recipe.rating %}<span class="stars" title="{{ recipe.rating|floatformat:1 }}">★ {{ recipe.rating|floatformat:1 }}</span>{% endif %}
+            {% if recipe.working_time or recipe.waiting_time %}{% if recipe.rating %} · {% endif %}{{ recipe.working_time|add:recipe.waiting_time }} min{% endif %}
+        </div>
+    </div>
+</a>

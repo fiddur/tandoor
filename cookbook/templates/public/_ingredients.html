@@ -1,0 +1,12 @@
+<table class="ingredients">
+    {% for i in ingredients %}
+        {% if i.is_header %}
+            <tr class="header"><td colspan="2">{{ i.food|default:i.note }}</td></tr>
+        {% else %}
+            <tr>
+                <td class="amount">{{ i.amount }} {{ i.unit }}</td>
+                <td>{{ i.food }}{% if i.note %} <span class="note">{{ i.note }}</span>{% endif %}</td>
+            </tr>
+        {% endif %}
+    {% endfor %}
+</table>
