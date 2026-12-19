@@ -1,4 +1,4 @@
-{% load i18n %}<a class="card" href="{% url 'public_recipe' recipe.id %}">
+{% load i18n %}{% load public_tags %}<a class="card" href="{{ recipe|public_recipe_url }}">
     {% if recipe.image %}
         <div class="img" style="background-image: url('{{ recipe.image.url }}')"></div>
     {% else %}

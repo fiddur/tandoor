@@ -1,4 +1,4 @@
-{% extends 'public/base.html' %}{% load i18n %}
+{% extends 'public/base.html' %}{% load i18n %}{% load public_tags %}
 {% block title %}{{ recipe.name }} · {{ site_name }}{% endblock %}
 {% block description %}{{ recipe.description|default:recipe.name }}{% endblock %}
 {% block head %}
@@ -56,7 +56,7 @@
             {% if keywords %}
                 <div class="chips">
                     {% for k in keywords %}
-                        {% if k.is_category %}<a class="chip" href="{% url 'public_category' k.keyword.id %}">{{ k.keyword.name }}</a>{% else %}<span class="chip">{{ k.keyword.name }}</span>{% endif %}
+                        {% if k.is_category %}<a class="chip" href="{{ k.keyword|public_category_url }}">{{ k.keyword.name }}</a>{% else %}<span class="chip">{{ k.keyword.name }}</span>{% endif %}
                     {% endfor %}
                 </div>
             {% endif %}
@@ -89,7 +89,7 @@
                         {% if s.step.name and s.step.show_as_header %}<h3>{{ s.step.name }}</h3>{% elif steps|length > 1 %}<h3>{% blocktrans with n=forloop.counter %}Step {{ n }}{% endblocktrans %}</h3>{% endif %}
                         {% if s.step.time %}<p class="note">⏱ {{ s.step.time }} min</p>{% endif %}
                         <div class="instructions">{{ s.instructions|safe }}</div>
-                        {% if s.sub_recipe %}<p>→ <a href="{% url 'public_recipe' s.sub_recipe.id %}">{{ s.sub_recipe.name }}</a></p>{% endif %}
+                        {% if s.sub_recipe %}<p>→ <a href="{{ s.sub_recipe|public_recipe_url }}">{{ s.sub_recipe.name }}</a></p>{% endif %}
                     </div>
                 </div>
             {% endfor %}

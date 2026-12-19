@@ -4,6 +4,7 @@ from django.urls import reverse
 from django_scopes import scopes_disabled
 
 from cookbook.models import Keyword, Recipe
+from cookbook.views.public import category_url, recipe_url
 
 
 @pytest.fixture
@@ -54,7 +55,7 @@ def test_front_page_shows_categories(a_u, categorized):
 
 
 def test_category_and_search(a_u, categorized):
-    r = a_u.get(reverse('public_category', args=[categorized['dessert'].id]) + '?sort=rating')
+    r = a_u.get(reverse('public_category', args=[categorized['dessert'].id]) + '?sort=rating', follow=True)
     assert r.status_code == 200
     assert 'Chocolate cake' in r.content.decode()
     assert 'Secret sauce' not in r.content.decode()
@@ -65,14 +66,14 @@ def test_category_and_search(a_u, categorized):
 
 
 def test_recipe_detail(a_u, categorized):
-    r = a_u.get(reverse('public_recipe', args=[categorized['public'].id]))
+    r = a_u.get(reverse('public_recipe', args=[categorized['public'].id]), follow=True)
     assert r.status_code == 200
     assert 'Chocolate cake' in r.content.decode()
-    assert a_u.get(reverse('public_recipe', args=[categorized['private'].id])).status_code == 404
+    assert a_u.get(reverse('public_recipe', args=[categorized['private'].id]), follow=True).status_code == 404
 
 
 def test_other_space_not_visible(a_u, public_space, recipe_1_s2):
-    assert a_u.get(reverse('public_recipe', args=[recipe_1_s2.id])).status_code == 404
+    assert a_u.get(reverse('public_recipe', args=[recipe_1_s2.id]), follow=True).status_code == 404
 
 
 def test_logged_in_user_gets_app(u1_s1, categorized):
@@ -89,21 +90,21 @@ def test_only_public_tagged_recipes(a_u, categorized, recipe_1_s1):
         untagged = Recipe.objects.create(name='Unlisted stew', created_by=recipe_1_s1.created_by, space=recipe_1_s1.space)
         untagged.keywords.add(categorized['dessert'])
     assert 'Unlisted stew' not in a_u.get(reverse('index')).content.decode()
-    assert 'Unlisted stew' not in a_u.get(reverse('public_category', args=[categorized['dessert'].id])).content.decode()
-    assert a_u.get(reverse('public_recipe', args=[untagged.id])).status_code == 404
+    assert 'Unlisted stew' not in a_u.get(reverse('public_category', args=[categorized['dessert'].id]), follow=True).content.decode()
+    assert a_u.get(reverse('public_recipe', args=[untagged.id]), follow=True).status_code == 404
     # the public marker keyword itself is not listed on the recipe
-    html = a_u.get(reverse('public_recipe', args=[categorized['public'].id])).content.decode()
+    html = a_u.get(reverse('public_recipe', args=[categorized['public'].id]), follow=True).content.decode()
     assert '>Public<' not in html
 
 
 def test_only_category_keywords_have_pages(a_u, categorized):
     with scopes_disabled():
         other = Keyword.objects.get(name='Not public')
-    assert a_u.get(reverse('public_category', args=[other.id])).status_code == 404
+    assert a_u.get(reverse('public_category', args=[other.id]), follow=True).status_code == 404
 
 
 def test_recipe_detail_servings_scaler(a_u, categorized):
-    html = a_u.get(reverse('public_recipe', args=[categorized['public'].id])).content.decode()
+    html = a_u.get(reverse('public_recipe', args=[categorized['public'].id]), follow=True).content.decode()
     # the fixture recipe has 4 servings and ingredients with amount 1
     assert 'class="scaler" data-base="4" data-mode="servings"' in html
     assert '<span class="scalable" data-amount="1">1</span>' in html
@@ -114,7 +115,7 @@ def test_recipe_detail_factor_scaler_without_servings(a_u, categorized):
     with scopes_disabled():
         recipe.servings = 0
         recipe.save()
-    html = a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
+    html = a_u.get(reverse('public_recipe', args=[recipe.id]), follow=True).content.decode()
     assert 'data-base="1" data-mode="factor"' in html
     assert '×1' in html
 
@@ -148,7 +149,7 @@ def test_no_public_keyword_shows_nothing(a_u, categorized, public_space):
     public_space.public_keyword = None
     public_space.save()
     assert 'Chocolate cake' not in a_u.get(reverse('index')).content.decode()
-    assert a_u.get(reverse('public_recipe', args=[categorized['public'].id])).status_code == 404
+    assert a_u.get(reverse('public_recipe', args=[categorized['public'].id]), follow=True).status_code == 404
 
 
 def test_disabling_turns_site_off(a_u, categorized, public_space):
@@ -253,9 +254,65 @@ def test_generic_servings_text_hidden(a_u, categorized):
     with scopes_disabled():
         recipe.servings_text = 'servings'
         recipe.save()
-    html = a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
+    html = a_u.get(reverse('public_recipe', args=[recipe.id]), follow=True).content.decode()
     assert '<span>servings</span>' not in html
     with scopes_disabled():
         recipe.servings_text = 'pancakes'
         recipe.save()
-    assert '<span>pancakes</span>' in a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
+    assert '<span>pancakes</span>' in a_u.get(reverse('public_recipe', args=[recipe.id]), follow=True).content.decode()
+
+
+def test_slug_urls(a_u, categorized):
+    recipe = categorized['public']
+    dessert = categorized['dessert']
+    assert recipe_url(recipe) == reverse('public_recipe', kwargs={'pk': recipe.pk, 'slug': 'chocolate-cake'})
+    html = a_u.get(reverse('index')).content.decode()
+    assert f'href="{recipe_url(recipe)}"' in html
+    assert f'href="{category_url(dessert)}' in html
+
+    r = a_u.get(recipe_url(recipe))
+    assert r.status_code == 200
+    assert f'<link rel="canonical" href="http://testserver{recipe_url(recipe)}">' in r.content.decode()
+    assert a_u.get(category_url(dessert) + '?sort=name').status_code == 200
+
+
+def test_old_and_wrong_slug_urls_redirect(a_u, categorized):
+    recipe = categorized['public']
+    for old in (reverse('public_recipe', args=[recipe.pk]), reverse('public_recipe', kwargs={'pk': recipe.pk, 'slug': 'old-name'})):
+        r = a_u.get(old)
+        assert r.status_code == 301
+        assert r['Location'] == recipe_url(recipe)
+    r = a_u.get(reverse('public_category', args=[categorized['dessert'].pk]) + '?sort=name')
+    assert r.status_code == 301
+    assert r['Location'] == category_url(categorized['dessert']) + '?sort=name'
+
+
+def test_slug_with_swedish_letters(categorized):
+    recipe = categorized['public']
+    recipe.name = 'Kladdkaka med grädde & bär'
+    assert recipe_url(recipe).endswith(f'/{recipe.pk}-kladdkaka-med-gradde-bar/')
+    recipe.name = '???'
+    assert recipe_url(recipe).endswith(f'/recipe/{recipe.pk}/')
+
+
+def test_app_recipe_link_redirects_anonymous_to_public_page(a_u, categorized):
+    r = a_u.get(f"/recipe/{categorized['public'].pk}")
+    assert r.status_code == 302
+    assert r['Location'] == recipe_url(categorized['public'])
+    # recipes that are not public still go to the login
+    assert a_u.get(f"/recipe/{categorized['private'].pk}")['Location'] != recipe_url(categorized['private'])
+
+
+def test_empty_categories_hidden(a_u, categorized, public_space):
+    with scopes_disabled():
+        root = public_space.category_keyword
+        empty = root.add_child(name='Soups', space=public_space)
+        # a category whose only public recipe sits in a sub keyword is still shown
+        bread = root.add_child(name='Bread', space=public_space)
+        rye = bread.add_child(name='Rye', space=public_space)
+        categorized['public'].keywords.add(rye)
+    html = a_u.get(reverse('public_recipes')).content.decode()
+    assert 'Soups' not in html
+    assert 'Bread' in html
+    assert a_u.get(reverse('public_category', args=[empty.pk]), follow=True).status_code == 404
+    assert a_u.get(reverse('public_category', args=[bread.pk]), follow=True).status_code == 200
