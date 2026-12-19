@@ -93,3 +93,9 @@ def test_only_public_tagged_recipes(a_u, categorized, recipe_1_s1):
     # the public marker keyword itself is not listed on the recipe
     html = a_u.get(reverse('public_recipe', args=[categorized['public'].id])).content.decode()
     assert '>Public<' not in html
+
+
+def test_only_category_keywords_have_pages(a_u, categorized):
+    with scopes_disabled():
+        other = Keyword.objects.get(name='Not public')
+    assert a_u.get(reverse('public_category', args=[other.id])).status_code == 404

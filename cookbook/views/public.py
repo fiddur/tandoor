@@ -118,7 +118,11 @@ def recipe_list(request, keyword_id=None):
         ctx = base_context(request, space)
         recipes = public_recipes(space)
         if keyword_id is not None:
-            keyword = Keyword.objects.filter(space=space, pk=keyword_id).first()
+            # only categories (and their sub keywords) have public pages
+            category_ids = set()
+            for c in ctx['categories']:
+                category_ids.update(c.get_descendants_and_self().values_list('id', flat=True))
+            keyword = Keyword.objects.filter(space=space, pk=keyword_id, pk__in=category_ids).first()
             if keyword is None:
                 raise Http404()
             ctx['keyword'] = keyword
