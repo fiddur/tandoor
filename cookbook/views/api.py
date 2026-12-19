@@ -3330,15 +3330,18 @@ class ServerSettingsViewSet(viewsets.GenericViewSet):
         s['socialaccount_only'] = settings.SOCIALACCOUNT_ONLY
 
         # include the settings handled by the space
-        s['public_space'] = settings.PUBLIC_SPACE
-        s['category_keyword'] = settings.CATEGORY_KEYWORD
+        from cookbook.views.public import get_public_space
+        public_space = get_public_space()
+        s['public_space'] = public_space.pk if public_space else 0
         s['app_name'] = 'Tandoor'
 
         space = None
-        unauthenticated_theme_space = settings.UNAUTHENTICATED_THEME_FROM_SPACE or settings.PUBLIC_SPACE
-        if not request.user.is_authenticated and unauthenticated_theme_space > 0:
-            with scopes_disabled():
-                space = Space.objects.filter(id=unauthenticated_theme_space).first()
+        if not request.user.is_authenticated:
+            if settings.UNAUTHENTICATED_THEME_FROM_SPACE > 0:
+                with scopes_disabled():
+                    space = Space.objects.filter(id=settings.UNAUTHENTICATED_THEME_FROM_SPACE).first()
+            else:
+                space = public_space
         if request.user.is_authenticated and settings.FORCE_THEME_FROM_SPACE:
             with scopes_disabled():
                 space = Space.objects.filter(id=settings.FORCE_THEME_FROM_SPACE).first()

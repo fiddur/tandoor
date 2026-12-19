@@ -46,7 +46,7 @@
                         <button type="button" class="scale-btn" data-dir="-1" aria-label="{% trans 'Less' %}" hidden>−</button>
                         <span class="scale-value">{% if base_servings %}{{ base_servings }}{% else %}×1{% endif %}</span>
                         <button type="button" class="scale-btn" data-dir="1" aria-label="{% trans 'More' %}" hidden>+</button>
-                        {% if base_servings and recipe.servings_text %}<span>{{ recipe.servings_text }}</span>{% endif %}
+                        {% if base_servings and servings_text %}<span>{{ servings_text }}</span>{% endif %}
                     </b>
                 </div>
                 {% if recipe.working_time %}<div>{% trans 'Working time' %}<b>{{ recipe.working_time }} min</b></div>{% endif %}

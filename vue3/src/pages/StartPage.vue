@@ -74,7 +74,7 @@ import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {useRouter} from "vue-router";
 
 const totalRecipes = ref(-1)
-/** children of the category keyword (server setting CATEGORY_KEYWORD), shown as one row each instead of the mixed default rows */
+/** children of the space's category keyword, shown as one row each instead of the mixed default rows */
 const categories = ref([] as Keyword[])
 const categoriesLoaded = ref(false)
 
@@ -91,16 +91,12 @@ onMounted(() => {
 })
 
 async function loadCategories(api: ApiApi) {
-    const categoryKeyword = (useUserPreferenceStore().serverSettings.categoryKeyword ?? 'Categories').toLowerCase()
-    if (categoryKeyword == '') {
+    const space = await api.apiSpaceCurrentRetrieve()
+    if (!space.categoryKeyword) {
         return
     }
-    const matches = await api.apiKeywordList({query: categoryKeyword, pageSize: 100})
-    const root = matches.results.find(k => k.name.toLowerCase() == categoryKeyword && !k.parent)
-    if (root) {
-        const children = await api.apiKeywordList({root: root.id!, pageSize: 100})
-        categories.value = children.results.sort((a, b) => a.name.localeCompare(b.name))
-    }
+    const children = await api.apiKeywordList({root: space.categoryKeyword, pageSize: 100})
+    categories.value = children.results.sort((a, b) => a.name.localeCompare(b.name))
 }
 </script>
 

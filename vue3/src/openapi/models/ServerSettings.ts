@@ -108,12 +108,6 @@ export interface ServerSettings {
      * @type {string}
      * @memberof ServerSettings
      */
-    categoryKeyword?: string;
-    /**
-     * 
-     * @type {string}
-     * @memberof ServerSettings
-     */
     appName?: string;
     /**
      * 
@@ -221,7 +215,6 @@ export function ServerSettingsFromJSONTyped(json: any, ignoreDiscriminator: bool
         'enableSignup': json['enable_signup'],
         'socialaccountOnly': json['socialaccount_only'],
         'publicSpace': json['public_space'] == null ? undefined : json['public_space'],
-        'categoryKeyword': json['category_keyword'] == null ? undefined : json['category_keyword'],
         'appName': json['app_name'] == null ? undefined : json['app_name'],
         'logoColor32': json['logo_color_32'] == null ? undefined : json['logo_color_32'],
         'logoColor128': json['logo_color_128'] == null ? undefined : json['logo_color_128'],
@@ -261,7 +254,6 @@ export function ServerSettingsToJSONTyped(value?: ServerSettings | null, ignoreD
         'enable_signup': value['enableSignup'],
         'socialaccount_only': value['socialaccountOnly'],
         'public_space': value['publicSpace'],
-        'category_keyword': value['categoryKeyword'],
         'app_name': value['appName'],
         'logo_color_32': value['logoColor32'],
         'logo_color_128': value['logoColor128'],

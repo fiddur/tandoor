@@ -153,12 +153,8 @@ MAX_OWNED_SPACES_PREF_DEFAULT = int(os.getenv('MAX_OWNED_SPACES_PREF_DEFAULT', 1
 UNAUTHENTICATED_THEME_FROM_SPACE = int(os.getenv('UNAUTHENTICATED_THEME_FROM_SPACE', 0))
 FORCE_THEME_FROM_SPACE = int(os.getenv('FORCE_THEME_FROM_SPACE', 0))
 
-# public, read-only recipe site for anonymous visitors (0 = disabled)
-PUBLIC_SPACE = int(os.getenv('PUBLIC_SPACE', 0))
-# only recipes tagged with this keyword (or one of its children) are shown on the public site
-PUBLIC_KEYWORD = os.getenv('PUBLIC_KEYWORD', 'Public')
-# children of the top level keyword with this name are shown as categories on the public site and the start page
-CATEGORY_KEYWORD = os.getenv('CATEGORY_KEYWORD', 'Categories')
+# the public recipe site is configured in the space settings, PUBLIC_SPACE, PUBLIC_KEYWORD and CATEGORY_KEYWORD
+# are only read once by migration 0245 to copy an older env based setup to the space
 # link to the source code of the running version (AGPL), shown in the public site footer
 SOURCE_CODE_URL = os.getenv('SOURCE_CODE_URL', 'https://github.com/TandoorRecipes/recipes')
 

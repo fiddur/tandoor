@@ -1,9 +1,9 @@
 """
 Public, read-only recipe site for anonymous visitors.
 
-Enabled by setting PUBLIC_SPACE to the id of the space whose recipes should be shown.
-Only recipes tagged with the keyword named PUBLIC_KEYWORD (or one of its children) are shown, private recipes never.
-Categories are the child keywords of the top level keyword named CATEGORY_KEYWORD.
+Enabled in the space settings (Space.public_enabled, only one space can be public).
+Only recipes tagged with the space's public keyword (or one of its children) are shown, private recipes never.
+Categories are the child keywords of the space's category keyword.
 """
 import re
 from decimal import Decimal
@@ -28,17 +28,16 @@ SORT_ORDERS = {
 
 
 def get_public_space():
-    if not settings.PUBLIC_SPACE:
-        return None
+    """ the space shown to anonymous visitors, or None if no space has the public site enabled """
     with scopes_disabled():
-        return Space.objects.filter(pk=settings.PUBLIC_SPACE).first()
+        return Space.objects.filter(public_enabled=True).order_by('pk').first()
 
 
 def get_category_root(space):
-    """ the top level keyword whose children are the categories, or None """
-    if not settings.CATEGORY_KEYWORD:
+    """ the keyword whose children are the categories, or None """
+    if not space.category_keyword_id:
         return None
-    return Keyword.objects.filter(space=space, depth=1, name__iexact=settings.CATEGORY_KEYWORD).first()
+    return Keyword.objects.filter(space=space, pk=space.category_keyword_id).first()
 
 
 def get_categories(space):
@@ -49,11 +48,12 @@ def get_categories(space):
 
 
 def get_public_keyword_ids(space):
-    keywords = Keyword.objects.filter(space=space, name__iexact=settings.PUBLIC_KEYWORD) if settings.PUBLIC_KEYWORD else Keyword.objects.none()
-    ids = set()
-    for k in keywords:
-        ids.update(k.get_descendants_and_self().values_list('id', flat=True))
-    return ids
+    if not space.public_keyword_id:
+        return set()
+    keyword = Keyword.objects.filter(space=space, pk=space.public_keyword_id).first()
+    if keyword is None:
+        return set()
+    return set(keyword.get_descendants_and_self().values_list('id', flat=True))
 
 
 def public_recipes(space):
@@ -77,8 +77,21 @@ def get_sort(request):
     return sort if sort in SORT_ORDERS else 'new'
 
 
+def get_color_scheme(request, space):
+    """ 'light' or 'dark' to force a colour scheme, '' to follow the visitor's system setting """
+    if request.user.is_authenticated:
+        # a logged-in user's own light/dark theme wins over the space setting
+        theme = getattr(getattr(request.user, 'userpreference', None), 'theme', None)
+        if theme == 'TANDOOR':
+            return 'light'
+        if theme == 'TANDOOR_DARK':
+            return 'dark'
+    return {'LIGHT': 'light', 'DARK': 'dark'}.get(space.public_color_scheme, '')
+
+
 def base_context(request, space):
     return {
+        'color_scheme': get_color_scheme(request, space),
         'space': space,
         'site_name': space.app_name or space.name,
         'categories': get_categories(space),
@@ -179,6 +192,15 @@ def render_step_instructions(step):
     return SCALABLE_NUMBER_RE.sub(lambda m: scalable_amount_html(m.group(1)), html)
 
 
+# servings texts that only repeat the (translated) "Servings" label, mostly left over from imported english recipes ("4 servings")
+GENERIC_SERVINGS_TEXTS = {'serving', 'servings', 'serves', 'portion', 'portions', 'portioner', 'yield', 'yields', 'people', 'persons'}
+
+
+def servings_text(recipe):
+    text = (recipe.servings_text or '').strip()
+    return '' if text.lower().strip('.:() ') in GENERIC_SERVINGS_TEXTS else text
+
+
 def recipe_detail(request, pk):
     space = require_public_space()
     with scope(space=space):
@@ -214,6 +236,7 @@ def recipe_detail(request, pk):
             'recipe': recipe,
             # recipes without servings are scaled with a plain multiplier instead
             'base_servings': recipe.servings if recipe.servings and recipe.servings > 0 else None,
+            'servings_text': servings_text(recipe),
             'steps': steps,
             'ingredient_overview': overview if recipe.show_ingredient_overview else [],
             'keywords': [{'keyword': k, 'is_category': k.id in category_ids} for k in recipe.keywords.exclude(id__in=get_public_keyword_ids(space)).order_by('name')],

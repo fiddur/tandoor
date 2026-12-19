@@ -3,7 +3,6 @@ from django.templatetags.static import static
 from django_scopes import scopes_disabled
 
 from cookbook.models import UserPreference, Space
-from django.conf import settings
 from recipes.settings import UNAUTHENTICATED_THEME_FROM_SPACE, FORCE_THEME_FROM_SPACE
 
 register = template.Library()
@@ -18,10 +17,13 @@ def get_theming_values(request):
     space = None
     if getattr(request, 'space', None):
         space = request.space
-    unauthenticated_theme_space = UNAUTHENTICATED_THEME_FROM_SPACE or settings.PUBLIC_SPACE
-    if not request.user.is_authenticated and unauthenticated_theme_space > 0 and FORCE_THEME_FROM_SPACE == 0:
-        with scopes_disabled():
-            space = Space.objects.filter(id=unauthenticated_theme_space).first()
+    if not request.user.is_authenticated and FORCE_THEME_FROM_SPACE == 0:
+        if UNAUTHENTICATED_THEME_FROM_SPACE > 0:
+            with scopes_disabled():
+                space = Space.objects.filter(id=UNAUTHENTICATED_THEME_FROM_SPACE).first()
+        else:
+            from cookbook.views.public import get_public_space
+            space = get_public_space() or space
     if FORCE_THEME_FROM_SPACE:
         with scopes_disabled():
             space = Space.objects.filter(id=FORCE_THEME_FROM_SPACE).first()

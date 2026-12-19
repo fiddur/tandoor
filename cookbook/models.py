@@ -322,6 +322,16 @@ class Space(ExportModelOperationsMixin('space'), models.Model):
     space_setup_completed = models.BooleanField(default=True)
     household_setup_completed = models.BooleanField(default=False)
 
+    # public, read-only recipe site for anonymous visitors (only one space can have it enabled)
+    public_enabled = models.BooleanField(default=False)
+    # only recipes tagged with this keyword (or one of its children) are shown on the public site
+    public_keyword = models.ForeignKey("Keyword", on_delete=models.SET_NULL, null=True, blank=True, related_name='space_public_keyword')
+    # children of this keyword are the categories on the public site and the start page
+    category_keyword = models.ForeignKey("Keyword", on_delete=models.SET_NULL, null=True, blank=True, related_name='space_category_keyword')
+    PUBLIC_COLOR_SCHEMES = (('AUTO', 'Auto'), ('LIGHT', 'Light'), ('DARK', 'Dark'))
+    # AUTO follows the visitor's system setting
+    public_color_scheme = models.CharField(max_length=8, choices=PUBLIC_COLOR_SCHEMES, default='AUTO')
+
     ai_enabled = models.BooleanField(default=True)
     ai_credits_monthly = models.IntegerField(default=100)
     ai_credits_balance = models.DecimalField(default=0, max_digits=16, decimal_places=4)

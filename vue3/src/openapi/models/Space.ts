@@ -272,6 +272,30 @@ export interface Space {
      * @memberof Space
      */
     householdSetupCompleted?: boolean;
+    /**
+     * show this space as the public, read-only recipe site to anonymous visitors
+     * @type {boolean}
+     * @memberof Space
+     */
+    publicEnabled?: boolean;
+    /**
+     * only recipes tagged with this keyword (or one of its children) are public
+     * @type {number}
+     * @memberof Space
+     */
+    publicKeyword?: number | null;
+    /**
+     * children of this keyword are shown as categories
+     * @type {number}
+     * @memberof Space
+     */
+    categoryKeyword?: number | null;
+    /**
+     * colour scheme of the public site: AUTO follows the visitor's system setting, LIGHT or DARK force it
+     * @type {string}
+     * @memberof Space
+     */
+    publicColorScheme?: string;
 }
 
 
@@ -340,6 +364,10 @@ export function SpaceFromJSONTyped(json: any, ignoreDiscriminator: boolean): Spa
         'aiDefaultProviderId': json['ai_default_provider_id'] == null ? undefined : json['ai_default_provider_id'],
         'spaceSetupCompleted': json['space_setup_completed'] == null ? undefined : json['space_setup_completed'],
         'householdSetupCompleted': json['household_setup_completed'] == null ? undefined : json['household_setup_completed'],
+        'publicEnabled': json['public_enabled'] == null ? undefined : json['public_enabled'],
+        'publicKeyword': json['public_keyword'] == null ? undefined : json['public_keyword'],
+        'categoryKeyword': json['category_keyword'] == null ? undefined : json['category_keyword'],
+        'publicColorScheme': json['public_color_scheme'] == null ? undefined : json['public_color_scheme'],
     };
 }
 
@@ -377,6 +405,10 @@ export function SpaceToJSONTyped(value?: Omit<Space, 'created_by'|'created_at'|'
         'ai_default_provider_id': value['aiDefaultProviderId'],
         'space_setup_completed': value['spaceSetupCompleted'],
         'household_setup_completed': value['householdSetupCompleted'],
+        'public_enabled': value['publicEnabled'],
+        'public_keyword': value['publicKeyword'],
+        'category_keyword': value['categoryKeyword'],
+        'public_color_scheme': value['publicColorScheme'],
     };
 }
 

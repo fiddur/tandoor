@@ -15,6 +15,7 @@
             <v-tabs v-model="tab" :disabled="loading" grow>
                 <v-tab value="space">{{ $t('Space') }}</v-tab>
                 <v-tab value="cosmetic">{{ $t('Cosmetic') }}</v-tab>
+                <v-tab value="public">{{ $t('PublicSite') }}</v-tab>
                 <v-tab value="ai">{{ $t('AI') }}</v-tab>
             </v-tabs>
         </v-card-text>
@@ -51,6 +52,27 @@
                     <user-file-field v-model="editingObj.logoColorSvg" :label="$t('Logo') + ' SVG'"></user-file-field>
                     <user-file-field v-model="editingObj.customSpaceTheme" :label="$t('CustomTheme') + ' CSS'"></user-file-field>
 
+                </v-tabs-window-item>
+                <v-tabs-window-item value="public">
+                    <v-form :disabled="loading">
+                        <v-checkbox v-model="editingObj.publicEnabled" :label="$t('PublicSiteEnabled')" :hint="$t('PublicSiteEnabledHelp')" persistent-hint></v-checkbox>
+
+                        <v-model-select model="Keyword" class="mt-4" v-model="editingObj.publicKeyword" :returnObject="false" clearable
+                                        :label="$t('PublicKeyword')" :hint="$t('PublicKeywordHelp')" persistent-hint></v-model-select>
+
+                        <v-model-select model="Keyword" class="mt-4" v-model="editingObj.categoryKeyword" :returnObject="false" clearable
+                                        :label="$t('CategoryKeyword')" :hint="$t('CategoryKeywordHelp')" persistent-hint></v-model-select>
+
+                        <v-select class="mt-4" v-model="editingObj.publicColorScheme" :label="$t('PublicColorScheme')" :items="[
+                            {value: 'AUTO', title: $t('ColorSchemeAuto')},
+                            {value: 'LIGHT', title: $t('ColorSchemeLight')},
+                            {value: 'DARK', title: $t('ColorSchemeDark')},
+                        ]"></v-select>
+
+                        <v-btn v-if="editingObj.publicEnabled" href="public/" target="_blank" prepend-icon="fa-solid fa-arrow-up-right-from-square" variant="tonal">
+                            {{ $t('OpenPublicSite') }}
+                        </v-btn>
+                    </v-form>
                 </v-tabs-window-item>
                 <v-tabs-window-item value="ai">
                     <p class="text-disabled font-italic text-body-2">

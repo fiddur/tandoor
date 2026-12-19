@@ -53,12 +53,12 @@
                                 <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-minus" :disabled="servings <= 1" @click="changeServings(-1)" :aria-label="$t('Servings') + ' -1'"></v-btn>
                                 <span class="cursor-pointer px-1">
                                     <i class="fas fa-sort-numeric-up fa-fw mr-1"></i>{{ servings }}
-                                    <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
+                                    <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" :title="$t('Servings')">
                                     </recipe-scaling-dialog>
                                 </span>
                                 <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-plus" @click="changeServings(1)" :aria-label="$t('Servings') + ' +1'"></v-btn>
                             </div>
-                            <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
+                            <div class="text-grey"><span v-if="servingsText">{{ servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
                         </v-col>
                     </v-row>
                 </v-container>
@@ -111,12 +111,12 @@
                                     <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-minus" :disabled="servings <= 1" @click="changeServings(-1)" :aria-label="$t('Servings') + ' -1'"></v-btn>
                                     <span class="cursor-pointer px-1">
                                         <i class="fas fa-sort-numeric-up fa-fw mr-1"></i>{{ servings }}
-                                        <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" title="Servings">
+                                        <recipe-scaling-dialog :recipe="recipe" :number="servings" @confirm="(s: number) => {servings = s}" :title="$t('Servings')">
                                         </recipe-scaling-dialog>
                                     </span>
                                     <v-btn density="compact" variant="text" size="small" icon="fa-solid fa-plus" @click="changeServings(1)" :aria-label="$t('Servings') + ' +1'"></v-btn>
                                 </div>
-                                <div class="text-grey"><span v-if="recipe.servingsText">{{ recipe.servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
+                                <div class="text-grey"><span v-if="servingsText">{{ servingsText }}</span><span v-else>{{ $t('Servings') }}</span></div>
                             </v-col>
                         </v-row>
 
@@ -226,11 +226,22 @@ import ModelSelect from "@/components/inputs/ModelSelect.vue";
 import RecipeScalingDialog from "@/components/dialogs/RecipeScalingDialog.vue";
 import VModelSelect from "@/components/inputs/VModelSelect.vue";
 
+/**
+ * servings texts that only repeat the "Servings" label (mostly from imported english recipes, "4 servings"),
+ * show the translated label instead
+ */
+const GENERIC_SERVINGS_TEXTS = ['serving', 'servings', 'serves', 'portion', 'portions', 'portioner', 'yield', 'yields', 'people', 'persons']
+
 const {request, release} = useWakeLock()
 const {doAiImport, fileApiLoading} = useFileApi()
 
 const loading = ref(false)
 const recipe = defineModel<Recipe>({required: true})
+
+const servingsText = computed(() => {
+    const text = (recipe.value.servingsText ?? '').trim()
+    return GENERIC_SERVINGS_TEXTS.includes(text.toLowerCase().replace(/^[.:() ]+|[.:() ]+$/g, '')) ? '' : text
+})
 const props = defineProps<{
     servings: {type: Number, required: false},
 }>()
