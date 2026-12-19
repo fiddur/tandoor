@@ -47,9 +47,10 @@ def index(request, path=None, resource=None):
                 return HttpResponseRedirect(reverse_lazy('view_setup'))
 
     # anonymous visitors get the public recipe site on the start page if one is configured
-    if not request.user.is_authenticated and settings.PUBLIC_SPACE and request.path == reverse('index'):
-        from cookbook.views.public import front_page
-        return front_page(request)
+    if not request.user.is_authenticated and request.path == reverse('index'):
+        from cookbook.views.public import front_page, get_public_space
+        if get_public_space():
+            return front_page(request)
 
     if 'signup_token' in request.session and request.user.is_authenticated:
         value = request.session['signup_token']

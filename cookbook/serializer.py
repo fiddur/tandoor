@@ -526,6 +526,8 @@ class SpaceSerializer(WritableNestedModelSerializer):
     logo_color_192 = UserFileViewSerializer(required=False, many=False, allow_null=True)
     logo_color_512 = UserFileViewSerializer(required=False, many=False, allow_null=True)
     logo_color_svg = UserFileViewSerializer(required=False, many=False, allow_null=True)
+    public_keyword = ScopedPrimaryKeyRelatedField(model=Keyword, required=False, allow_null=True)
+    category_keyword = ScopedPrimaryKeyRelatedField(model=Keyword, required=False, allow_null=True)
 
     @extend_schema_field(int)
     def get_user_count(self, obj):
@@ -576,7 +578,29 @@ class SpaceSerializer(WritableNestedModelSerializer):
         if 'ai_credits_balance' in validated_data and not self.context['request'].user.is_superuser:
             del validated_data['ai_credits_balance']
 
+        # the public site takes over the start page of the whole server for anonymous visitors
+        if 'public_enabled' in validated_data and not self.context['request'].user.is_superuser:
+            del validated_data['public_enabled']
+
         return validated_data
+
+    def validate_public_enabled(self, value):
+        if value and Space.objects.filter(public_enabled=True).exclude(pk=getattr(self.instance, 'pk', None)).exists():
+            raise serializers.ValidationError(_('Another space already has the public site enabled, only one space can be public.'))
+        return value
+
+    def validate_keyword_in_space(self, value):
+        if value is not None:
+            space = self.instance if self.instance else self.context['request'].space
+            if value.space_id != space.pk:
+                raise serializers.ValidationError(_('Permission Denied'))
+        return value
+
+    def validate_public_keyword(self, value):
+        return self.validate_keyword_in_space(value)
+
+    def validate_category_keyword(self, value):
+        return self.validate_keyword_in_space(value)
 
     def validate_ai_default_provider_id(self, value):
         if value is not None:
@@ -594,7 +618,8 @@ class SpaceSerializer(WritableNestedModelSerializer):
             'allow_sharing', 'demo', 'food_inherit', 'user_count', 'recipe_count', 'file_size_mb',
             'image', 'nav_logo', 'space_theme', 'custom_space_theme', 'nav_bg_color', 'nav_text_color',
             'logo_color_32', 'logo_color_128', 'logo_color_144', 'logo_color_180', 'logo_color_192', 'logo_color_512', 'logo_color_svg', 'ai_credits_monthly',
-            'ai_credits_balance', 'ai_monthly_credits_used', 'ai_enabled', 'ai_default_provider', 'ai_default_provider_id', 'space_setup_completed', 'household_setup_completed')
+            'ai_credits_balance', 'ai_monthly_credits_used', 'ai_enabled', 'ai_default_provider', 'ai_default_provider_id', 'space_setup_completed', 'household_setup_completed',
+            'public_enabled', 'public_keyword', 'category_keyword', 'public_color_scheme')
         read_only_fields = (
             'id', 'created_by', 'created_at', 'max_recipes', 'max_file_storage_mb', 'max_users', 'allow_sharing',
             'demo', 'ai_monthly_credits_used')
@@ -2308,7 +2333,6 @@ class ServerSettingsSerializer(serializers.Serializer):
     enable_signup = serializers.BooleanField()
     socialaccount_only = serializers.BooleanField()
     public_space = serializers.IntegerField(default=0)
-    category_keyword = serializers.CharField(default='')
     app_name = serializers.CharField(default='')
 
     logo_color_32 = serializers.ImageField(default=None)

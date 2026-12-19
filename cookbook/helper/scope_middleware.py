@@ -10,7 +10,6 @@ from oauth2_provider.contrib.rest_framework import OAuth2Authentication
 from rest_framework.exceptions import AuthenticationFailed
 
 from cookbook.helper.permission_helper import create_space_for_user
-from cookbook.models import Space
 from cookbook.views import views
 from django.conf import settings
 
@@ -99,9 +98,9 @@ class ScopeMiddleware:
                     return self.get_response(request)
 
             # public read-only recipe site (front page, categories, recipes) of the configured public space
-            if settings.PUBLIC_SPACE and (request.path in (prefix + '/', prefix + '/public') or request.path.startswith(prefix + '/public/')):
-                with scopes_disabled():
-                    public_space = Space.objects.filter(pk=settings.PUBLIC_SPACE).first()
+            if request.path in (prefix + '/', prefix + '/public') or request.path.startswith(prefix + '/public/'):
+                from cookbook.views.public import get_public_space
+                public_space = get_public_space()
                 if public_space:
                     request.space = public_space
                     with scope(space=public_space):

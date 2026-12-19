@@ -1,5 +1,5 @@
 {% load i18n %}{% load theming_tags %}{% theme_values request as theme_values %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}"{% if request.user.is_authenticated %}{% if request.user.userpreference.theme == 'TANDOOR' %} data-theme="light"{% elif request.user.userpreference.theme == 'TANDOOR_DARK' %} data-theme="dark"{% endif %}{% endif %}>
+<html lang="{{ LANGUAGE_CODE }}"{% if color_scheme %} data-theme="{{ color_scheme }}"{% endif %}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,7 +27,7 @@
             --radius: 10px;
             color-scheme: light;
         }
-        /* dark colours: follow the visitor's OS/browser setting, unless a logged-in user picked light or dark */
+        /* dark colours: follow the visitor's OS/browser setting, unless data-theme forces light or dark (space setting or a logged-in user's theme) */
         @media (prefers-color-scheme: dark) {
             :root:not([data-theme=light]) {
                 --text: #e8e4de; --muted: #a39d94; --bg: #1b1a19; --card: #262422; --accent: #e09a62;

@@ -7,10 +7,9 @@ from cookbook.models import Keyword, Recipe
 
 
 @pytest.fixture
-def public_space(space_1, settings):
-    settings.PUBLIC_SPACE = space_1.pk
-    settings.CATEGORY_KEYWORD = 'Categories'
+def public_space(space_1):
     space_1.name = 'Our Kitchen'
+    space_1.public_enabled = True
     space_1.save()
     return space_1
 
@@ -23,6 +22,9 @@ def categorized(public_space, recipe_1_s1, recipe_2_s1):
         cake = dessert.add_child(name='Cake', space=public_space)
         public = Keyword.add_root(name='Public', space=public_space)
         Keyword.add_root(name='Not public', space=public_space)
+        public_space.public_keyword = public
+        public_space.category_keyword = root
+        public_space.save()
         recipe_1_s1.keywords.add(public)
         recipe_2_s1.keywords.add(public)
         recipe_1_s1.name = 'Chocolate cake'
@@ -35,8 +37,7 @@ def categorized(public_space, recipe_1_s1, recipe_2_s1):
     return {'dessert': dessert, 'public': recipe_1_s1, 'private': recipe_2_s1}
 
 
-def test_disabled_without_setting(a_u, space_1, settings):
-    settings.PUBLIC_SPACE = 0
+def test_disabled_without_setting(a_u, space_1):
     assert a_u.get(reverse('index')).status_code == 302
     assert a_u.get(reverse('public_index')).status_code == 302
 
@@ -141,3 +142,120 @@ def test_color_scheme_forced_by_user_preference(u1_s1, categorized, theme, force
         up.theme = theme
         up.save()
     assert f'data-theme="{forced}"' in u1_s1.get(reverse('public_index')).content.decode()
+
+
+def test_no_public_keyword_shows_nothing(a_u, categorized, public_space):
+    public_space.public_keyword = None
+    public_space.save()
+    assert 'Chocolate cake' not in a_u.get(reverse('index')).content.decode()
+    assert a_u.get(reverse('public_recipe', args=[categorized['public'].id])).status_code == 404
+
+
+def test_disabling_turns_site_off(a_u, categorized, public_space):
+    public_space.public_enabled = False
+    public_space.save()
+    assert a_u.get(reverse('index')).status_code == 302
+    assert a_u.get(reverse('public_index')).status_code == 302
+
+
+def space_url(space):
+    return reverse('api:space-detail', args=[space.pk])
+
+
+@pytest.fixture
+def space_admin(a1_s1, space_1):
+    """ space settings can only be changed by the space owner, enabling the public site needs a superuser """
+    user = auth.get_user(a1_s1)
+    user.is_superuser = True
+    user.save()
+    space_1.created_by = user
+    space_1.save()
+    return a1_s1
+
+
+def test_space_admin_cannot_enable_public_site_without_superuser(a1_s1, space_1):
+    space_1.created_by = auth.get_user(a1_s1)
+    space_1.save()
+    r = a1_s1.patch(space_url(space_1), {'public_enabled': True}, content_type='application/json')
+    assert r.status_code == 200
+    space_1.refresh_from_db()
+    assert not space_1.public_enabled
+
+
+def test_admin_can_configure_public_site(space_admin, space_1):
+    with scopes_disabled():
+        public = Keyword.add_root(name='Public', space=space_1)
+        root = Keyword.add_root(name='Categories', space=space_1)
+    r = space_admin.patch(space_url(space_1), {'public_enabled': True, 'public_keyword': public.pk, 'category_keyword': root.pk}, content_type='application/json')
+    assert r.status_code == 200, r.content
+    space_1.refresh_from_db()
+    assert space_1.public_enabled
+    assert space_1.public_keyword_id == public.pk
+    assert space_1.category_keyword_id == root.pk
+    assert r.json()['category_keyword'] == root.pk
+
+
+def test_user_cannot_configure_public_site(u1_s1, space_1):
+    assert u1_s1.patch(space_url(space_1), {'public_enabled': True}, content_type='application/json').status_code == 403
+    space_1.refresh_from_db()
+    assert not space_1.public_enabled
+
+
+def test_only_one_public_space(space_admin, space_1, space_2):
+    space_2.public_enabled = True
+    space_2.save()
+    r = space_admin.patch(space_url(space_1), {'public_enabled': True}, content_type='application/json')
+    assert r.status_code == 400
+    space_1.refresh_from_db()
+    assert not space_1.public_enabled
+
+
+def test_keyword_from_other_space_rejected(space_admin, space_1, space_2):
+    with scopes_disabled():
+        foreign = Keyword.add_root(name='Public', space=space_2)
+    r = space_admin.patch(space_url(space_1), {'public_keyword': foreign.pk}, content_type='application/json')
+    assert r.status_code == 400
+    space_1.refresh_from_db()
+    assert space_1.public_keyword_id is None
+
+
+def test_migration_copies_env_settings(space_1, space_2, monkeypatch):
+    import importlib
+    from django.apps import apps
+    migration = importlib.import_module('cookbook.migrations.0245_space_public_site')
+    with scopes_disabled():
+        public = Keyword.add_root(name='public', space=space_1)
+        root = Keyword.add_root(name='Categories', space=space_1)
+        root_2 = Keyword.add_root(name='Categories', space=space_2)
+    monkeypatch.setenv('PUBLIC_SPACE', str(space_1.pk))
+    monkeypatch.delenv('PUBLIC_KEYWORD', raising=False)
+    monkeypatch.delenv('CATEGORY_KEYWORD', raising=False)
+    migration.from_env(apps, None)
+    space_1.refresh_from_db()
+    space_2.refresh_from_db()
+    assert space_1.public_enabled and space_1.public_keyword_id == public.pk and space_1.category_keyword_id == root.pk
+    assert not space_2.public_enabled and space_2.public_keyword_id is None and space_2.category_keyword_id == root_2.pk
+
+
+@pytest.mark.parametrize('scheme, forced', [('AUTO', None), ('LIGHT', 'light'), ('DARK', 'dark')])
+def test_space_color_scheme(a_u, categorized, public_space, scheme, forced):
+    public_space.public_color_scheme = scheme
+    public_space.save()
+    html = a_u.get(reverse('public_index')).content.decode()
+    if forced:
+        assert f'data-theme="{forced}"' in html
+    else:
+        assert ' data-theme=' not in html
+
+
+def test_generic_servings_text_hidden(a_u, categorized):
+    recipe = categorized['public']
+    with scopes_disabled():
+        recipe.servings_text = 'servings'
+        recipe.save()
+    html = a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
+    assert '<span>servings</span>' not in html
+    with scopes_disabled():
+        recipe.servings_text = 'pancakes'
+        recipe.save()
+    assert '<span>pancakes</span>' in a_u.get(reverse('public_recipe', args=[recipe.id])).content.decode()
