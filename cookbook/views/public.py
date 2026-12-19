@@ -159,16 +159,24 @@ def ingredient_display(ingredient):
     return {
         'is_header': ingredient.is_header,
         'amount': amount,
+        # unrounded base amount for client side scaling, empty when the amount must not be scaled
+        'base_amount': '' if not amount else format(Decimal(ingredient.amount).normalize(), 'f'),
         'unit': unit,
         'food': food,
         'note': ingredient.note or '',
     }
 
 
+def scalable_amount_html(value):
+    """ a number that the servings control on the recipe page can scale """
+    value = Decimal(value)
+    return f'<span class="scalable" data-amount="{format(value.normalize(), 'f')}">{format_amount(value)}</span>'
+
+
 def render_step_instructions(step):
     html = step.get_instruction_render()
-    # the instruction renderer emits a vue component for scalable amounts, replace it with the plain number
-    return SCALABLE_NUMBER_RE.sub(lambda m: format_amount(Decimal(m.group(1))), html)
+    # the instruction renderer emits a vue component for scalable amounts, replace it with a plain span
+    return SCALABLE_NUMBER_RE.sub(lambda m: scalable_amount_html(m.group(1)), html)
 
 
 def recipe_detail(request, pk):
@@ -204,6 +212,8 @@ def recipe_detail(request, pk):
 
         ctx.update({
             'recipe': recipe,
+            # recipes without servings are scaled with a plain multiplier instead
+            'base_servings': recipe.servings if recipe.servings and recipe.servings > 0 else None,
             'steps': steps,
             'ingredient_overview': overview if recipe.show_ingredient_overview else [],
             'keywords': [{'keyword': k, 'is_category': k.id in category_ids} for k in recipe.keywords.exclude(id__in=get_public_keyword_ids(space)).order_by('name')],

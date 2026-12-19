@@ -26,6 +26,12 @@
     @media (max-width: 760px) { .step { grid-template-columns: 1fr; } }
     .step h3 { margin: 0 0 .4rem; font-size: 1.05rem; }
     .step .instructions img { max-width: 100%; }
+    .scaler b { display: flex; align-items: center; gap: .4rem; }
+    .scale-btn { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid #d8d2c8; background: var(--card); color: var(--text); font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0; }
+    .scale-btn:hover:not(:disabled) { border-color: var(--text); }
+    .scale-btn:disabled { opacity: .35; cursor: default; }
+    .scale-value { min-width: 1.6rem; text-align: center; }
+    .scaled .scalable { font-weight: 600; }
     .source { margin-top: 1rem; font-size: .9rem; color: var(--muted); }
 {% endblock %}
 {% block content %}
@@ -34,7 +40,15 @@
             <h1>{{ recipe.name }}</h1>
             {% if recipe.description %}<p>{{ recipe.description }}</p>{% endif %}
             <div class="facts">
-                {% if recipe.servings %}<div>{% trans 'Servings' %}<b>{{ recipe.servings }} {{ recipe.servings_text }}</b></div>{% endif %}
+                <div class="scaler" data-base="{{ base_servings|default:1 }}" data-mode="{% if base_servings %}servings{% else %}factor{% endif %}">
+                    {% if base_servings %}{% trans 'Servings' %}{% else %}{% trans 'Scale' %}{% endif %}
+                    <b>
+                        <button type="button" class="scale-btn" data-dir="-1" aria-label="{% trans 'Less' %}" hidden>−</button>
+                        <span class="scale-value">{% if base_servings %}{{ base_servings }}{% else %}×1{% endif %}</span>
+                        <button type="button" class="scale-btn" data-dir="1" aria-label="{% trans 'More' %}" hidden>+</button>
+                        {% if base_servings and recipe.servings_text %}<span>{{ recipe.servings_text }}</span>{% endif %}
+                    </b>
+                </div>
                 {% if recipe.working_time %}<div>{% trans 'Working time' %}<b>{{ recipe.working_time }} min</b></div>{% endif %}
                 {% if recipe.waiting_time %}<div>{% trans 'Waiting time' %}<b>{{ recipe.waiting_time }} min</b></div>{% endif %}
                 {% if recipe.rating %}<div>{% trans 'Rating' %}<b><span class="stars">★</span> {{ recipe.rating|floatformat:1 }} <span class="note">({{ rating_count }})</span></b></div>{% endif %}
@@ -81,4 +95,46 @@
             {% endfor %}
         </section>
     {% endif %}
+{% endblock %}
+{% block script %}
+    <script>
+        (function () {
+            var scaler = document.querySelector('.scaler')
+            if (!scaler) return
+            var base = parseFloat(scaler.dataset.base) || 1
+            var servingsMode = scaler.dataset.mode === 'servings'
+            // servings step by one, a plain multiplier by halves
+            var step = servingsMode ? 1 : 0.5
+            var value = servingsMode ? base : 1
+            var label = scaler.querySelector('.scale-value')
+            var buttons = scaler.querySelectorAll('.scale-btn')
+
+            function format(n) {
+                n = Math.round(n * 1000) / 1000
+                return n ? String(n) : ''
+            }
+
+            function update() {
+                var factor = servingsMode ? value / base : value
+                label.textContent = servingsMode ? format(value) : '×' + format(value)
+                document.querySelectorAll('.scalable').forEach(function (el) {
+                    el.textContent = format(parseFloat(el.dataset.amount) * factor)
+                })
+                document.body.classList.toggle('scaled', factor !== 1)
+                buttons[0].disabled = value <= step
+            }
+
+            buttons.forEach(function (b) {
+                b.hidden = false
+                b.addEventListener('click', function () {
+                    var dir = parseInt(b.dataset.dir)
+                    // snap fractional servings (e.g. 2.5) to whole steps
+                    value = dir > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step
+                    value = Math.max(step, value)
+                    update()
+                })
+            })
+            update()
+        })()
+    </script>
 {% endblock %}

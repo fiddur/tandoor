@@ -3474,3 +3474,15 @@ msgstr "Instruktioner"
 msgid "Step %(n)s"
 msgstr "Steg %(n)s"
 
+
+#: cookbook/templates/public/recipe_detail.html
+msgid "Scale"
+msgstr "Mängd"
+
+#: cookbook/templates/public/recipe_detail.html
+msgid "Less"
+msgstr "Mindre"
+
+#: cookbook/templates/public/recipe_detail.html
+msgid "More"
+msgstr "Mer"
