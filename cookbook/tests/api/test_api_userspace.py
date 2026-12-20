@@ -128,3 +128,21 @@ def test_delete_admin(u1_s1, u2_s1, u1_s2, a1_s1, space_1):
         )
     )
     assert r.status_code == 204
+
+def test_update_household_returns_updated_object(space_1, u1_s1, a1_s1, household_1):
+    with scopes_disabled():
+        space_1.created_by = auth.get_user(a1_s1)
+        space_1.save()
+        user_space = auth.get_user(u1_s1).userspace_set.first()
+
+    r = a1_s1.put(
+        reverse(DETAIL_URL, args={user_space.id}),
+        {'household': {'id': household_1.id, 'name': household_1.name}, 'groups': [{'id': 2, 'name': 'user'}]},
+        content_type='application/json'
+    )
+
+    assert r.status_code == 200
+    assert json.loads(r.content)['household']['id'] == household_1.id
+    with scopes_disabled():
+        user_space.refresh_from_db()
+        assert user_space.household == household_1

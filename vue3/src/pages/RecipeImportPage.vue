@@ -621,7 +621,8 @@ function importFromUrlList() {
             if (sourceResponse.recipe) {
                 api.apiRecipeCreate({recipe: sourceResponse.recipe}).then(recipe => {
                     urlListImportedRecipes.value.push(recipe)
-                    updateRecipeImage(recipe.id!, null, sourceResponse.recipe?.imageUrl).then(imageResponse => {
+                    // a source image that can't be used must not stop the import of the remaining urls
+                    updateRecipeImage(recipe.id!, null, sourceResponse.recipe?.imageUrl).catch(() => {}).then(imageResponse => {
                         setTimeout(importFromUrlList, 500)
                     })
                 }).catch(err => {
@@ -830,7 +831,10 @@ function createRecipeFromImport() {
         importResponse.value.recipe.keywords = importResponse.value.recipe.keywords.filter(k => k.importKeyword)
 
         api.apiRecipeCreate({recipe: importResponse.value.recipe}).then(recipe => {
-            updateRecipeImage(recipe.id!, null, importResponse.value.recipe?.imageUrl).then(r => {
+            updateRecipeImage(recipe.id!, null, importResponse.value.recipe?.imageUrl).catch(err => {
+                // the recipe is imported anyway, only its image is missing
+                useMessageStore().addMessage(MessageType.WARNING, {title: t('Warning'), text: `${t('ErrorUpdatingImage')} ${err?.message ?? ''}`}, 8000)
+            }).then(r => {
                 if (editAfterImport.value) {
                     router.push({name: 'ModelEditPage', params: {id: recipe.id, model: 'recipe'}})
                 } else {

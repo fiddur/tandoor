@@ -411,3 +411,34 @@ def test_private_recipe_nested_permission(u1_s1, u2_s1, space_1, space_2, recipe
                     {'steps': [{'id': normal_step_id, 'name': 'normal_step_id', 'ingredients': [{'id': normal_ingredient_id, 'note': 'normal_ingredient_id'}]}, ]},
                     content_type='application/json')
     assert r.status_code == 200
+
+
+def test_recipe_image_accepts_heic_from_phone(recipe_1_s1, u1_s1):
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'IMG_0001.HEIC', create_test_image('HEIF'), 'image/heic')
+
+    assert response.status_code == 200
+    with scopes_disabled():
+        recipe_1_s1.refresh_from_db()
+        assert recipe_1_s1.image.name.endswith('.jpeg')
+
+
+def test_recipe_image_accepts_ultra_hdr_jpeg(recipe_1_s1, u1_s1):
+    image_file = BytesIO()
+    Image.new('RGB', (4, 4), 'red').save(image_file, 'MPO', save_all=True, append_images=[Image.new('RGB', (2, 2))])
+
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'PXL_20261219.jpg', image_file.getvalue(), 'image/jpeg')
+
+    assert response.status_code == 200
+    with scopes_disabled():
+        recipe_1_s1.refresh_from_db()
+        assert recipe_1_s1.image.name.endswith('.jpeg')
+
+
+def test_recipe_image_error_message_is_returned(recipe_1_s1, u1_s1):
+    response = upload_recipe_image(u1_s1, recipe_1_s1, 'image.png', create_test_image('BMP'), 'image/png')
+
+    assert response.status_code == 400
+    assert json.loads(response.content)['msg'] == 'Unsupported image type.'

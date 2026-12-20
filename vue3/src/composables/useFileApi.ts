@@ -6,6 +6,20 @@ import {tr} from "vuetify/locale";
 
 
 /**
+ * extracts a readable reason from an error response of the recipe image endpoint, which is either
+ * {error: true, msg: '...'} or DRF validation errors like {image: ['...']}
+ */
+function imageErrorMessage(body: any): string {
+    if (body && typeof body.msg == 'string') {
+        return body.msg
+    }
+    if (body && typeof body == 'object') {
+        return Object.values(body).flat().filter(m => typeof m == 'string').join(' ')
+    }
+    return ''
+}
+
+/**
  * function to upload files to the multipart endpoints accepting file uploads
  */
 export function useFileApi() {
@@ -73,8 +87,11 @@ export function useFileApi() {
             headers: {'X-CSRFToken': getCookie('csrftoken')},
             body: formData
         }).then(r => {
-            return r.json().then(r => {
-                return RecipeImageFromJSON(r)
+            return r.json().catch(() => ({})).then(body => {
+                if (!r.ok) {
+                    throw new Error(imageErrorMessage(body))
+                }
+                return RecipeImageFromJSON(body)
             })
         }).finally(() => {
             fileApiLoading.value = false

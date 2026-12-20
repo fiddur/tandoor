@@ -30,6 +30,7 @@
                         <v-row>
                             <v-col cols="12" md="6">
                                 <v-file-upload v-model="file"
+                                               accept="image/*"
                                                :title="$t('RecipeImageUpload')"
                                                density="compact"
                                                icon="fa-solid fa-image"
@@ -293,7 +294,9 @@ function saveRecipeImage() {
             file.value = null
             setupState(props.item, props.itemId)
         }).catch(err => {
-            useMessageStore().addMessage(MessageType.ERROR, {title: t('UPDATE_ERROR'), text: t('ErrorUpdatingImage')} as StructuredMessage, 8000)
+            // show the server's reason (e.g. unsupported format or too large) when there is one
+            const text = err instanceof Error && err.message ? err.message : t('ErrorUpdatingImage')
+            useMessageStore().addMessage(MessageType.ERROR, {title: t('UPDATE_ERROR'), text: text} as StructuredMessage, 8000)
         }).finally(() => {
             loading.value = false
         })
