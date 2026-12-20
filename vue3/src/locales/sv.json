@@ -766,7 +766,7 @@
     "EnableSwipe": "Aktivera swipe",
     "Enabled": "Aktiverad",
     "Entries": "Noteringar",
-    "ErrorUpdatingImage": "Fel när bilden uppdaterades. Stödda filformat: .jpg, .png, .webp.",
+    "ErrorUpdatingImage": "Fel när bilden uppdaterades. Stödda filformat: .jpg, .png, .webp, .gif och .heic.",
     "ErrorUrlListImport": "Ett fel uppstod under import av den första URLen i listan. Alla URLer som inte längre visas lyckades importeras. ",
     "Events": "Händelser",
     "ExpandAll": "Expandera alla",

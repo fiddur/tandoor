@@ -70,7 +70,7 @@ from cookbook.helper import recipe_url_import as helper
 from cookbook.helper.HelperFunctions import str2bool, safe_request
 from cookbook.helper.ai_helper import can_perform_ai_request, AiCallbackHandler, build_ai_request, strip_json_fences
 from cookbook.helper.batch_edit_helper import add_to_relation, remove_from_relation, remove_all_from_relation, set_relation
-from cookbook.helper.image_processing import handle_image
+from cookbook.helper.image_processing import handle_image, ImageProcessingError, normalize_image
 from cookbook.helper.ingredient_parser import IngredientParser
 from cookbook.helper.open_data_importer import OpenDataImporter
 from cookbook.helper.permission_helper import (CustomIsAdmin, CustomIsOwner, CustomIsOwnerReadOnly, CustomIsShared,
@@ -1888,9 +1888,10 @@ class RecipeViewSet(LoggingMixin, viewsets.ModelViewSet, DeleteRelationMixing):
                     pass
 
             if image is not None:
-                img, filetype = handle_image(request, image)
-                if img is None:
-                    return Response({'error': True, 'msg': _('Unsupported image type.')}, status=status.HTTP_400_BAD_REQUEST)
+                try:
+                    img, filetype = normalize_image(image)
+                except ImageProcessingError as e:
+                    return Response({'error': True, 'msg': str(e)}, status=status.HTTP_400_BAD_REQUEST)
                 obj.image.save(f'{uuid.uuid4()}_{obj.pk}{filetype}', img)
                 obj.save()
                 return Response(serializer.data)
