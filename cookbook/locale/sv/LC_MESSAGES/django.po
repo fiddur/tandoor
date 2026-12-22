@@ -3486,3 +3486,32 @@ msgstr "Mindre"
 #: cookbook/templates/public/recipe_detail.html
 msgid "More"
 msgstr "Mer"
+
+#: cookbook/templates/public/
+msgid "Install"
+msgstr "Installera"
+
+#: cookbook/templates/public/
+msgid "Not now"
+msgstr "Inte nu"
+
+#: cookbook/templates/public/
+#, python-format
+msgid "Install %(site_name)s as an app: it opens from your home screen, and recipes you have viewed work offline."
+msgstr "Installera %(site_name)s som app: den öppnas från hemskärmen, och recept du har tittat på fungerar offline."
+
+#: cookbook/templates/public/
+msgid "Open your browser's share button or menu and choose “Add to Home Screen”."
+msgstr "Öppna webbläsarens delningsknapp eller meny och välj ”Lägg till på hemskärmen”."
+
+#: cookbook/templates/public/
+msgid "You are offline"
+msgstr "Du är offline"
+
+#: cookbook/templates/public/
+msgid "Recipes you have viewed before may still open."
+msgstr "Recept som du har tittat på tidigare kan ändå gå att öppna."
+
+#: cookbook/templates/public/
+msgid "Try again"
+msgstr "Försök igen"

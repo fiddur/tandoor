@@ -8,6 +8,8 @@
     <link rel="icon" href="{{ theme_values.logo_color_svg }}">
     <link rel="icon" href="{{ theme_values.logo_color_32 }}" sizes="32x32">
     <link rel="apple-touch-icon" href="{{ theme_values.logo_color_180 }}" sizes="180x180">
+    <link rel="manifest" crossorigin="use-credentials" href="{% url 'web_manifest' %}">
+    <meta name="apple-mobile-web-app-title" content="{{ site_name }}">
     <meta name="theme-color" content="{{ theme_values.nav_bg_color }}">
     <meta name="color-scheme" content="light dark">
     {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
@@ -77,6 +79,13 @@
         .chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0; }
         .chip { font-size: .85rem; padding: .1rem .6rem; border-radius: 12px; background: var(--chip); color: var(--text); }
         footer.site { text-align: center; color: var(--muted); font-size: .85rem; padding: 2rem 1rem; }
+        .install { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; padding: .6rem 1rem; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); }
+        .install[hidden], .install [hidden] { display: none; }
+        .install p { margin: 0; flex: 1 1 18rem; }
+        .install button { font: inherit; cursor: pointer; padding: .3rem .9rem; border-radius: 16px; border: 1px solid transparent; background: none; color: var(--accent); }
+        .install button.primary { background: var(--accent); color: var(--bg); font-weight: 600; }
+        .install button[hidden] + button { padding-left: 0; }
+        @media print { .install { display: none; } }
         .empty { color: var(--muted); padding: 2rem 0; text-align: center; }
         {% block style %}{% endblock %}
     </style>
@@ -101,6 +110,7 @@
     </nav>
 {% endif %}
 <main>
+    {% include 'public/_install.html' %}
     {% block content %}{% endblock %}
 </main>
 <footer class="site">

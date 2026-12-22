@@ -14,6 +14,9 @@ import {setupI18n} from "@/i18n";
 import MealPlanPage from "@/pages/MealPlanPage.vue";
 import {TANDOOR_PLUGINS, TandoorPlugin} from "@/types/Plugins.ts";
 import {setupChunkReloadRecovery} from "@/utils/chunk_reload_utils";
+import {watchInstallOffer} from "@/composables/useInstallApp.ts";
+
+watchInstallOffer()
 
 let routes = [
     {path: '/', component: () => import("@/pages/StartPage.vue"), name: 'StartPage'},
