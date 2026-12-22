@@ -3,7 +3,7 @@ from django.contrib import auth
 from django.urls import reverse
 from django_scopes import scopes_disabled
 
-from cookbook.models import Keyword, Recipe
+from cookbook.models import Keyword, Recipe, UserFile
 from cookbook.views.public import category_url, recipe_url
 
 
@@ -316,3 +316,41 @@ def test_empty_categories_hidden(a_u, categorized, public_space):
     assert 'Bread' in html
     assert a_u.get(reverse('public_category', args=[empty.pk]), follow=True).status_code == 404
     assert a_u.get(reverse('public_category', args=[bread.pk]), follow=True).status_code == 200
+
+
+def test_installable_for_visitors(a_u, categorized):
+    html = a_u.get(reverse('index')).content.decode()
+    assert f'href="{reverse("web_manifest")}"' in html
+    assert reverse('service_worker') in html
+
+    r = a_u.get(reverse('web_manifest'))
+    assert r.status_code == 200
+    manifest = r.json()
+    assert manifest['name'] == 'Our Kitchen'
+    assert manifest['id'] == reverse('index')
+    # these need a login
+    assert 'shortcuts' not in manifest
+    assert 'share_target' not in manifest
+    assert {'192x192', '512x512'} <= {i['sizes'] for i in manifest['icons']}
+
+    # cached by the service worker, a redirect to the login page would break its installation
+    r = a_u.get(reverse('view_offline'))
+    assert r.status_code == 200
+    assert 'Our Kitchen' in r.content.decode()
+
+
+def test_installable_for_users(u1_s1, public_space):
+    manifest = u1_s1.get(reverse('web_manifest')).json()
+    assert manifest['name'] == 'Our Kitchen'
+    assert len(manifest['shortcuts']) == 2
+    assert manifest['share_target']['action'] == '/recipe/import'
+
+
+def test_manifest_uses_only_uploaded_icons(a_u, u1_s1, public_space):
+    with scopes_disabled():
+        public_space.logo_color_512 = UserFile.objects.bulk_create([  # save() needs the file to exist
+            UserFile(name='logo', file='files/our_logo.png', space=public_space, created_by=auth.get_user(u1_s1))])[0]
+        public_space.save()
+    icons = a_u.get(reverse('web_manifest')).json()['icons']
+    assert [i['sizes'] for i in icons] == ['512x512']
+    assert 'our_logo.png' in icons[0]['src']

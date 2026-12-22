@@ -1,5 +1,7 @@
 <template>
     <v-container>
+        <install-app-banner></install-app-banner>
+
         <horizontal-meal-plan-window v-if="useUserPreferenceStore().deviceSettings.start_showMealPlan"></horizontal-meal-plan-window>
 
         <v-card v-if="totalRecipes == 0" class="mt-5 mb-5">
@@ -69,6 +71,7 @@ import {onMounted, ref} from "vue"
 import {ApiApi, Keyword} from "@/openapi"
 import HorizontalRecipeScroller from "@/components/display/HorizontalRecipeWindow.vue"
 import HorizontalMealPlanWindow from "@/components/display/HorizontalMealPlanWindow.vue"
+import InstallAppBanner from "@/components/display/InstallAppBanner.vue"
 import SearchPage from "@/pages/SearchPage.vue";
 import {useUserPreferenceStore} from "@/stores/UserPreferenceStore";
 import {useRouter} from "vue-router";

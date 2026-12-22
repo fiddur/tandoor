@@ -35,12 +35,28 @@ self.addEventListener('install', async (event) => {
     );
 });
 
+/**
+ * Page shown for a document that is not cached. Pages of the app are opened by the vue router and
+ * all use the same html, so the start page's copy can show them (with cached api responses).
+ * For visitors that are not logged in the start page is the public site, which can't do that.
+ */
+async function offlineDocument(request: Request) {
+    const isPublicPage = new URL(request.url).pathname.startsWith((scope.endsWith('/') ? scope : scope + '/') + 'public/')
+    if (!isPublicPage) {
+        const startPage = await caches.open('html').then((cache) => cache.match(self.registration.scope, {ignoreVary: true}))
+        if (startPage && (await startPage.clone().text()).includes('<div id="app">')) {
+            return startPage
+        }
+    }
+    return await caches.open(OFFLINE_CACHE_NAME).then((cache) => cache.match(OFFLINE_PAGE_URL, {ignoreVary: true})) || Response.error()
+}
+
 // default handler if everything else fails
 setCatchHandler(({event}) => {
     switch (event.request.destination) {
         case 'document':
             console.log('Triggered fallback HTML')
-            return caches.open(OFFLINE_CACHE_NAME).then((cache) => cache.match(OFFLINE_PAGE_URL))
+            return offlineDocument(event.request)
         default:
             console.log('Triggered response ERROR')
             return Response.error();
@@ -65,8 +81,9 @@ registerRoute(
         cacheName: 'assets',
         plugins: [
             new ExpirationPlugin({
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 7,
+                // the app consists of about 240 files, opening a recipe already needs more than 50
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
             }),
         ],
     })

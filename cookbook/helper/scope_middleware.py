@@ -43,6 +43,8 @@ class ScopeMiddleware:
                          '/accounts',  # HEADLESS_ONLY disabled most views here but required for 3rd party redirects
                          '/invite',  # invite link handler needs to be public
                          '/manifest.json',  # manifest should be on start page as well
+                         '/service-worker.js',  # the public site registers it as well (served by nginx in the docker image)
+                         '/offline/',  # cached by the service worker when it is installed
                          '/_allauth',  # auth apis have their own auth handling
                          '/openapi',  # api client is public
                          '/api/server-settings/current',  # server settings are needed to control layout on login page

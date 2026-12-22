@@ -1003,5 +1003,9 @@
     "to_close": "att stänga",
     "to_navigate": "att navigera",
     "to_select": "att välja",
-    "unsaved": "osparade ändringar"
+    "unsaved": "osparade ändringar",
+    "InstallApp": "Installera",
+    "InstallAppHelp": "Installera {name} som app: den öppnas från hemskärmen, och recept du har tittat på fungerar offline.",
+    "InstallAppManual": "Öppna webbläsarens delningsknapp eller meny och välj ”Lägg till på hemskärmen”.",
+    "NotNow": "Inte nu"
 }

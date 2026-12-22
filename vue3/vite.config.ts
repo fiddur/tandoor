@@ -30,6 +30,14 @@ export default defineConfig(async ({command, mode, isSsrBuild, isPreview}) => {
                 strategies: 'injectManifest',
                 srcDir: 'src',
                 filename: 'service-worker.ts',
+                // registered by the django templates, the manifest is a django view
+                injectRegister: false,
+                manifest: false,
+                injectManifest: {
+                    // no precaching: the worker is served from the root path, so the relative asset urls would not resolve
+                    // (every one of them returned the html page instead). Used assets are cached at runtime.
+                    globPatterns: [],
+                },
             })
         ],
         resolve: {

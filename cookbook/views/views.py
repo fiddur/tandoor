@@ -366,23 +366,33 @@ def report_share_abuse(request, token):
     return HttpResponseRedirect(reverse('index'))
 
 
+def manifest_icons(theme_values):
+    """
+    icons for the installed app: the ones uploaded in the space settings, the default logo if there are none.
+    They are never mixed, otherwise the browser might pick a default icon because its size fits better.
+    """
+    icons = [
+        {'key': 'logo_color_svg', 'default': 'assets/logo_color_svg.svg', 'sizes': 'any'},
+        {'key': 'logo_color_144', 'default': 'assets/logo_color_144.png', 'sizes': '144x144', 'type': 'image/png'},
+        {'key': 'logo_color_192', 'default': 'assets/logo_color_192.png', 'sizes': '192x192', 'type': 'image/png'},
+        {'key': 'logo_color_512', 'default': 'assets/logo_color_512.png', 'sizes': '512x512', 'type': 'image/png'},
+    ]
+    custom = [i for i in icons if theme_values[i['key']] != static(i['default'])]
+    result = [{'src': theme_values[i['key']], **{k: i[k] for k in ('type', 'sizes') if k in i}} for i in custom or icons]
+    if not custom:
+        # android crops maskable icons to its own shape, without one the logo is shrunk onto a white circle
+        result.append({'src': static('assets/logo_color_maskable_512.png'), 'type': 'image/png', 'sizes': '512x512', 'purpose': 'maskable'})
+    return result
+
+
 def web_manifest(request):
     theme_values = get_theming_values(request)
 
-    icons = [{
-        "src": theme_values['logo_color_svg'],
-        "sizes": "any"
-    }, {
-        "src": theme_values['logo_color_144'],
-        "type": "image/png",
-        "sizes": "144x144"
-    }, {
-        "src": theme_values['logo_color_512'],
-        "type": "image/png",
-        "sizes": "512x512"
-    }]
+    icons = manifest_icons(theme_values)
 
     manifest_info = {
+        "id":
+            reverse('index'),
         "name":
             theme_values['app_name'],
         "short_name":
@@ -452,7 +462,16 @@ def web_manifest(request):
         }
     }
 
-    return JsonResponse(manifest_info, json_dumps_params={'indent': 4})
+    if not request.user.is_authenticated:
+        # visitors of the public site can install it too, but these all lead to the login page
+        manifest_info['description'] = theme_values['app_name']
+        del manifest_info['shortcuts']
+        del manifest_info['share_target']
+
+    response = JsonResponse(manifest_info, json_dumps_params={'indent': 4})
+    # differs between visitors and logged in users
+    response['Cache-Control'] = 'private, no-cache'
+    return response
 
 
 def markdown_info(request):

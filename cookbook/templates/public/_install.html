@@ -1,0 +1,70 @@
+{% load i18n %}{# nudge to install the site as an app, vue3/src/composables/useInstallApp.ts is the same thing for the logged in app #}
+<div class="install" id="install" role="status" hidden>
+    <p>
+        {% blocktrans %}Install {{ site_name }} as an app: it opens from your home screen, and recipes you have viewed work offline.{% endblocktrans %}
+        <span id="install-manual" hidden>{% trans "Open your browser's share button or menu and choose “Add to Home Screen”." %}</span>
+    </p>
+    <div class="actions">
+        <button type="button" class="primary" id="install-button" hidden>{% trans 'Install' %}</button>
+        <button type="button" id="install-dismiss">{% trans 'Not now' %}</button>
+    </div>
+</div>
+<script>
+    (function () {
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register("{% url 'service_worker' %}", {scope: "{% url 'index' %}"}).catch(function (err) {
+                    console.warn('Error whilst registering service worker', err)
+                })
+            })
+        }
+
+        const DISMISSED_KEY = 'INSTALL_APP_DISMISSED' // shared with the logged in app
+        const banner = document.getElementById('install')
+        const button = document.getElementById('install-button')
+        let dismissed = false
+        try {
+            dismissed = localStorage.getItem(DISMISSED_KEY) === 'true'
+        } catch (e) {
+            // storage blocked, the nudge just comes back on the next page
+        }
+        if (dismissed || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+            return
+        }
+
+        document.getElementById('install-dismiss').addEventListener('click', function () {
+            banner.hidden = true
+            dismissed = true
+            try {
+                localStorage.setItem(DISMISSED_KEY, 'true')
+            } catch (e) {
+            }
+        })
+
+        if ('onbeforeinstallprompt' in window) {
+            // the browser tells when the site can be installed (never if it already is)
+            let offer = null
+            window.addEventListener('beforeinstallprompt', function (event) {
+                event.preventDefault()
+                if (dismissed) {
+                    return
+                }
+                offer = event
+                button.hidden = false
+                banner.hidden = false
+            })
+            button.addEventListener('click', function () {
+                // an offer can only be used once
+                banner.hidden = true
+                offer.prompt()
+            })
+            window.addEventListener('appinstalled', function () {
+                banner.hidden = true
+            })
+        } else if (matchMedia('(pointer: coarse)').matches) {
+            // iPhone, iPad and Firefox on Android: can only be installed by hand
+            document.getElementById('install-manual').hidden = false
+            banner.hidden = false
+        }
+    })()
+</script>
